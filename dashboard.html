@@ -1362,6 +1362,15 @@ var PROPERTIES=[{"name":"12th Tee At Northstar","manager":"Rachael Brigham","ala
 //     MANAGERS and the contact dropdowns are rebuilt after the merge.
 // Name, owner and alarm for existing homes are never changed.
 // If Firestore is unreachable nothing changes.
+// Homes removed from the Mothership at Yadira's request (2026-11-30). They are
+// kept hidden (inactive) even when Track lists them as active, so they never
+// return to lists, filters, cards or the Seasonal table. Their records stay.
+//   - Dancing Bear Lodge - Lakefront: old built-in duplicate; the Track-linked
+//     "Dancing Bear Lodges - Lakefront" (unit 1601) stays.
+//   - Lago Azul - Lakefront
+var HIDDEN_HOMES=['Dancing Bear Lodge - Lakefront','Lago Azul - Lakefront'];
+function isHiddenHome(name){var k=String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'');return HIDDEN_HOMES.some(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,'')===k;});}
+PROPERTIES.forEach(function(p){if(isHiddenHome(p.name))p.inactive=true;});
 var TRACK_SYNC={loaded:false,trackToday:null,added:[],hidden:[],contactChanged:[],contactBlank:[]};
 function trackNameKey(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function isActiveProp(p){return !p.inactive;}
@@ -1384,7 +1393,7 @@ function applyTrackData(doc){
       p={name:r.name,manager:trackManagerName(r.contact),alarm:'',owner:'',fromTrack:true};
       PROPERTIES.push(p);byKey[key]=p;TRACK_SYNC.added.push(r.name);
     }
-    p.inactive=false;
+    p.inactive=isHiddenHome(p.name);
     if(r.contact){
       var tm=trackManagerName(r.contact);
       if(tm&&tm!==p.manager){ if(!p.fromTrack) TRACK_SYNC.contactChanged.push(p.name+': '+(p.manager||'—')+' → '+tm); p.builtInManager=p.manager; p.manager=tm; }
