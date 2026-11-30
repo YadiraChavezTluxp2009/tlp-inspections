@@ -1767,7 +1767,8 @@ function refreshDashboardData(){
 // followUpResolutions.<taskId> only — the crew's answers and every submitted copy
 // (submissions[]) are never changed.
 var MAINT_COLLECTION='maintenance_checklists';
-var MAINT_PSI_TARGET={min:50,max:60};
+var MAINT_PSI_TARGET={min:50,max:60};   // ideal
+var MAINT_PSI_ALERT={min:40,max:80};    // alert only under 40 / over 80 psi (per Pat Hall, 2026-11-29)
 var MAINT_STATUS_LABEL={complete:'Complete',follow_up:'Needs Follow-Up',na:'Not Applicable',pending:'Pending'};
 var _maint=null, _maintError=null, _maintUnsub=null, _mnOpen={}, _mnPhotos={}, _mnHist={};
 function maintCanView(){return !!(currentUser&&(currentUser.role==='manager'||currentUser.role==='admin'));}
@@ -1863,12 +1864,12 @@ function mnReadingsHtml(d){
   var psi=r.waterPressurePsi, psiTxt;
   if(((resp.water_pressure||{}).status)==='na') psiTxt='Not applicable';
   else if(psi===null||psi===undefined||psi==='') psiTxt='<span style="color:var(--dark-gray)">Not recorded</span>';
-  else { var out=psi<MAINT_PSI_TARGET.min||psi>MAINT_PSI_TARGET.max; psiTxt='<b'+(out?' style="color:var(--red)"':'')+'>'+esc(String(psi))+' psi</b>'+(out?' <span class="badge b-issue">outside 50–60 target</span>':' <span class="badge b-ok">in target</span>'); }
+  else { var out=psi<MAINT_PSI_ALERT.min||psi>MAINT_PSI_ALERT.max; psiTxt='<b'+(out?' style="color:var(--red)"':'')+'>'+esc(String(psi))+' psi</b>'+(out?' <span class="badge b-issue">&#9888; '+(psi<MAINT_PSI_ALERT.min?'under '+MAINT_PSI_ALERT.min:'over '+MAINT_PSI_ALERT.max)+' psi</span>':' <span class="badge b-ok">OK</span>'); }
   var pier;
   if(((resp.pier_depth||{}).status)==='na') pier='Not applicable (no pier)';
   else if(r.pierDepth===null||r.pierDepth===undefined||r.pierDepth==='') pier='<span style="color:var(--dark-gray)">Not recorded</span>';
   else pier='<b>'+esc(String(r.pierDepth))+' '+esc(r.pierUnit==='in'?'in':'ft')+'</b>';
-  return '<div class="mn-readings"><div><span class="mn-k">Water pressure</span> '+psiTxt+' <span class="mn-hint">(target '+MAINT_PSI_TARGET.min+'–'+MAINT_PSI_TARGET.max+' psi)</span></div><div><span class="mn-k">Pier depth</span> '+pier+'</div></div>';
+  return '<div class="mn-readings"><div><span class="mn-k">Water pressure</span> '+psiTxt+' <span class="mn-hint">(ideal '+MAINT_PSI_TARGET.min+'–'+MAINT_PSI_TARGET.max+' psi; alert under '+MAINT_PSI_ALERT.min+' or over '+MAINT_PSI_ALERT.max+')</span></div><div><span class="mn-k">Pier depth</span> '+pier+'</div></div>';
 }
 function mnTaskTableHtml(d,tasks,responses,live){
   var html='<table class="mn-tasks"><thead><tr><th>#</th><th>Task</th><th>Status</th><th>Note</th><th>Photos</th><th>Updated</th>'+(live?'<th>Follow-up</th>':'')+'</tr></thead><tbody>';

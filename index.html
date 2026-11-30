@@ -7011,7 +7011,8 @@ var MAINT_TASKS = [
   { id: 'broken_items', text: 'Note anything broken or needing follow-up.' },
   { id: 'pier_depth', text: 'Measure and record pier depth where applicable.', reading: 'pier' }
 ];
-var MAINT_PSI_TARGET = { min: 50, max: 60 };   // TLUXP's target water pressure
+var MAINT_PSI_TARGET = { min: 50, max: 60 };   // TLUXP's ideal water pressure
+var MAINT_PSI_ALERT  = { min: 40, max: 80 };   // only alert below 40 or above 80 psi (per Pat Hall, 2026-11-29)
 var MAINT_PIER_UNITS = ['ft', 'in'];
 var MAINT_STATUS_LABEL = { complete: 'Complete', follow_up: 'Needs Follow-Up', na: 'Not Applicable', pending: 'Pending' };
 var MAINT_PENDING_KEY = 'tlp_maint_pending';  // this device's unsynced edits, per record
@@ -7400,10 +7401,10 @@ function mtPsiEl(st, ro) {
 function mtPaintPsiTarget() {
   var el = document.getElementById('mtPsiTarget'); if (!el || !mState) return;
   var v = mState.readings.waterPressurePsi;
-  var out = (v !== null && v !== undefined && v !== '' && !isNaN(v)) && (v < MAINT_PSI_TARGET.min || v > MAINT_PSI_TARGET.max);
+  var out = (v !== null && v !== undefined && v !== '' && !isNaN(v)) && (v < MAINT_PSI_ALERT.min || v > MAINT_PSI_ALERT.max);
   el.className = 'mt-target' + (out ? ' out' : '');
-  el.textContent = 'TLUXP target range: ' + MAINT_PSI_TARGET.min + '–' + MAINT_PSI_TARGET.max + ' psi' +
-    (out ? ' — this reading is ' + (v < MAINT_PSI_TARGET.min ? 'below' : 'above') + ' target. Consider flagging it for follow-up.' : '');
+  el.textContent = 'Ideal range: ' + MAINT_PSI_TARGET.min + '–' + MAINT_PSI_TARGET.max + ' psi (alert under ' + MAINT_PSI_ALERT.min + ' or over ' + MAINT_PSI_ALERT.max + ')' +
+    (out ? ' — this reading is ' + (v < MAINT_PSI_ALERT.min ? 'under ' + MAINT_PSI_ALERT.min : 'over ' + MAINT_PSI_ALERT.max) + ' psi. Please flag it for follow-up.' : '');
 }
 function mtPierEl(st, ro) {
   var box = document.createElement('div'); box.className = 'mt-reading'; box.id = 'mtPierBox';
