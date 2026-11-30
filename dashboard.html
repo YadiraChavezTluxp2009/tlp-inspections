@@ -995,7 +995,7 @@ table.mn-tasks th{position:static}
           <div class="spacer"></div>
           <div class="filters">
             <select id="sd-sort" onchange="renderSeaDash()"><option value="property">Sort: Property A–Z</option><option value="manager">Sort: Operations Contact A–Z</option></select>
-            <select id="sd-status" onchange="renderSeaDash()"><option value="">All Statuses</option><option value="Complete">Complete</option><option value="In Progress">In Progress</option><option value="All Pending">All Pending</option></select>
+            <select id="sd-status" onchange="renderSeaDash()"><option value="">All Statuses</option><option value="Complete">Complete</option><option value="In Progress">In Progress</option><option value="Nothing Done">Nothing Done</option></select>
             <input id="sd-prop" oninput="renderSeaDash()" placeholder="🔍 Property…" style="width:170px">
           </div>
         </div>
@@ -5118,7 +5118,7 @@ function renderSeasonMissing(){
 // Spring = Mar 1 – end of Aug. Season + Year selectors pick ONE period (e.g.
 // Fall 2026). A HOME is Complete when that season's walkthrough + kitchen
 // inventory + linen inventory were all submitted in the period; In Progress when
-// at least one is submitted or has an open draft in the period; else All Pending.
+// at least one is submitted or has an open draft in the period; else Nothing Done.
 // Records from other periods never count. Records whose season is unclear are
 // listed under "Needs review" and counted nowhere (see assignSeason()).
 var _seasonalAll=null, _seasonalAllError=null;
@@ -5241,7 +5241,7 @@ function seasonPeriodModel(key){
       cells[t]={rec:subs[0]||null,count:subs.length,draft:ds[0]||null,draftCount:ds.length};
       if(subs.length) submitted++; else if(ds.length) started++;
     });
-    var status=submitted===3?'Complete':(submitted||started)?'In Progress':'All Pending';
+    var status=submitted===3?'Complete':(submitted||started)?'In Progress':'Nothing Done';
     return {p:p,cells:cells,submitted:submitted,status:status};
   });
   function byType(t){
@@ -5249,7 +5249,7 @@ function seasonPeriodModel(key){
     rows.forEach(function(r){ if(r.cells[t].rec) done++; else if(r.cells[t].draft) prog++; });
     return {done:done,prog:prog};
   }
-  var counts={Complete:0,'In Progress':0,'All Pending':0};
+  var counts={Complete:0,'In Progress':0,'Nothing Done':0};
   rows.forEach(function(r){counts[r.status]++;});
   return {S:S,key:key,reqTypes:reqTypes,total:homes.length,rows:rows,counts:counts,walk:byType(S.type),kitchen:byType('kitchen_inv'),linen:byType('linen_inv'),recs:recs,drafts:drafts,review:review};
 }
@@ -5293,7 +5293,7 @@ function renderSeasonOverview(){
     card('home','','Total Homes',T,'homes','')+
     card('checkCircle','ok','Complete',M.counts.Complete,'homes · all 3 done','Complete')+
     card('dashCircle','prog','In Progress',M.counts['In Progress'],'homes · started','In Progress')+
-    card('circle','none','All Pending',M.counts['All Pending'],'homes · not started','All Pending')+
+    card('circle','none','Nothing Done',M.counts['Nothing Done'],'homes · not started','Nothing Done')+
     issueCard;
   var pct=T?Math.round(M.counts.Complete/T*100):0;
   var issBar=function(label,st){
@@ -5383,7 +5383,7 @@ function renderSeaDash(){
   var html='<table><thead><tr><th>Property</th><th>Operations Contact</th><th>'+typeName+' Walkthrough</th><th>Kitchen Inventory</th><th>Linen Inventory</th><th>Overall Status</th></tr></thead><tbody>';
   var colLbl={}; colLbl[S.type]=typeName+' Walkthrough'; colLbl.kitchen_inv='Kitchen Inventory'; colLbl.linen_inv='Linen Inventory';
   rows.forEach(function(r){
-    var sBadge=r.status==='Complete'?'b-done':r.status==='All Pending'?'b-overdue':'b-pending';
+    var sBadge=r.status==='Complete'?'b-done':r.status==='Nothing Done'?'b-overdue':'b-pending';
     html+='<tr><td style="font-weight:600" data-label="Property">'+esc(r.p.name)+'</td><td data-label="Operations Contact">'+esc(r.p.manager)+'</td>';
     M.reqTypes.forEach(function(t){
       var c=r.cells[t], cell;
