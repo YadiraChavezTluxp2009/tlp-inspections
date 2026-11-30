@@ -5393,7 +5393,7 @@ function renderSeaDash(){
       } else if(c.draft){
         var pr=draftProgress(c.draft), pct=pr.total?Math.round(pr.done/pr.total*100):null, who=draftInspector(c.draft);
         cell='<span class="badge b-pending" title="Saved '+esc(new Date(Number(c.draft.savedAt)).toLocaleString())+(who?' by '+esc(who):'')+'">'+(pr.done>0?'⏳ In Progress'+(pct!==null?' '+pct+'%':''):'📝 Draft')+'</span>'+(c.draftCount>1?'<div class="sv-by">'+c.draftCount+' drafts</div>':'');
-      } else cell='<span class="badge b-never">Pending</span>';
+      } else cell='<span class="badge b-never">Nothing Done</span>';
       html+='<td data-label="'+esc(colLbl[t])+'">'+cell+'</td>';
     });
     html+='<td data-label="Overall Status"><span class="badge '+sBadge+'">'+r.status+'</span> <span class="sv-by" style="display:inline">'+r.submitted+'/3</span></td></tr>';
