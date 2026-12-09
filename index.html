@@ -106,6 +106,30 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
 .prop-issue-status{display:inline-block;border-radius:20px;padding:3px 10px;font-size:10.5px;font-weight:700;flex-shrink:0;white-space:nowrap}
 .prop-issue-status.open{background:#FDECEA;color:#CC0000}
 .prop-issue-status.in_progress{background:#FFF3E0;color:#CC6600}
+/* Open issues inside the checklist (2026-12-09) */
+.ck-issue-flag{margin:6px 10px 8px;padding:8px 10px;background:#FFF3E0;border-left:3px solid var(--orange);border-radius:8px;font-size:12.5px;color:var(--text)}
+.ck-issues-top .ck-issue-flag{margin:8px 12px}
+.ck-issue-flag.done{background:#E8F5E9;border-left-color:var(--green)}
+.ck-issue-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ck-issue-lbl{font-weight:800;color:#8a4b00;font-size:12px}
+.ck-issue-where{margin-top:4px}
+.ck-issue-where .prop-issue-sec{display:block;font-size:10.5px;color:var(--dark-gray);text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+.ck-issue-notes{margin-top:4px;font-style:italic}
+.ck-issue-meta{margin-top:4px;font-size:11px;color:var(--dark-gray);font-style:normal}
+.ck-issue-photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ck-issue-photos img{width:46px;height:46px;border-radius:6px;object-fit:cover;cursor:pointer;border:1.5px solid var(--mid-gray)}
+.ck-issue-actions{margin-top:7px}
+.ck-issue-resolve{background:white;border:1.5px solid var(--green);color:var(--green);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ck-issue-confirm{margin-top:6px;background:white;border:1.5px solid var(--mid-gray);border-radius:8px;padding:8px}
+.ck-issue-confirm input{width:100%;box-sizing:border-box;border:1.5px solid var(--mid-gray);border-radius:6px;padding:7px 8px;font-size:13px}
+.ck-issue-ok{flex:1;background:var(--green);color:white;border:none;border-radius:6px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ck-issue-cancel{flex:1;background:none;border:1.5px solid var(--mid-gray);border-radius:6px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--text)}
+#checklistWrap.hide-completed .item-row.has-open-issue.ok-row,#checklistWrap.hide-completed .item-row.has-open-issue.na-row{display:flex}
+/* Hand-off (2026-12-09) */
+.handoff-card.for-me{border:2px solid var(--green)}
+.handoff-note{font-size:12px;color:var(--text);font-style:italic;margin-top:3px}
+.handoff-btn{flex-shrink:0;width:74px;border:none;border-radius:var(--radius);background:var(--green);color:white;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.5}
+.handoff-btn.take-back{background:white;border:1.5px solid var(--navy);color:var(--navy)}
 .checklist-wrap{padding:12px 0 0}
 .section-block{margin:0 0 8px}
 .section-head{background:var(--navy);color:white;padding:10px 16px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center}
@@ -381,6 +405,10 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
   </div>
   <!-- Unfinished-inspection reminder (added 2026-11-10) — see renderUnfinishedBanner() -->
   <div class="unf-banner" id="unfinishedBanner" style="display:none"></div>
+  <div id="releasedSection" style="display:none;margin:0 0 14px">
+    <div class="section-label">&#129309; Handed-Off Inspections</div>
+    <div class="drafts-list" id="releasedList"></div>
+  </div>
   <div class="form-grid">
     <div class="form-card spring" onclick="startForm('spring')"><span class="icon">&#127800;</span><div class="label">Spring Inspection</div><div class="count">Season opening</div></div>
     <div class="form-card fall" onclick="startForm('fall')"><span class="icon">&#127810;</span><div class="label">Fall Inspection</div><div class="count">Season prep</div></div>
@@ -389,8 +417,8 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
     <div class="form-card checkin-winter" onclick="startForm('checkin_winter')"><span class="icon">&#10052;</span><div class="label">Check In &mdash; Winter</div><div class="count">Pre check-in</div></div>
     <div class="form-card checkout-summer" onclick="startForm('checkout_summer')"><span class="icon">&#9728;</span><div class="label">Check Out &mdash; Summer</div><div class="count">Departure inspection</div></div>
     <div class="form-card checkout-winter" onclick="startForm('checkout_winter')"><span class="icon">&#10052;</span><div class="label">Check Out &mdash; Winter</div><div class="count">Departure inspection</div></div>
-    <div class="form-card checkin-summer" onclick="startForm('b2b_summer')"><span class="icon">&#128260;</span><div class="label">Back-to-Back &mdash; Summer</div><div class="count">Check-out + check-in, same day</div></div>
-    <div class="form-card checkin-winter" onclick="startForm('b2b_winter')"><span class="icon">&#128260;</span><div class="label">Back-to-Back &mdash; Winter</div><div class="count">Check-out + check-in, same day</div></div>
+    <div class="form-card checkin-summer" onclick="startForm('b2b_summer')"><span class="icon">&#128260;</span><div class="label">Check-out/Check-in &mdash; Summer</div><div class="count">Check-out + check-in, same day or a few days apart</div></div>
+    <div class="form-card checkin-winter" onclick="startForm('b2b_winter')"><span class="icon">&#128260;</span><div class="label">Check-out/Check-in &mdash; Winter</div><div class="count">Check-out + check-in, same day or a few days apart</div></div>
     <div class="form-card kitchen-inv" onclick="startForm('kitchen_inv')"><span class="icon">&#127869;</span><div class="label">Kitchen Inventory</div><div class="count">Dishes, flatware &amp; appliances</div></div>
     <div class="form-card linen-inv" onclick="startForm('linen_inv')"><span class="icon">&#128719;</span><div class="label">Linen Inventory</div><div class="count">Sheets, blankets &amp; towels</div></div>
     <div class="form-card qc" style="grid-column:span 2" onclick="startForm('qc_check')"><span class="icon">&#128373;</span><div class="label">QC Check</div><div class="count">Manager spot-check</div></div>
@@ -656,6 +684,7 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
 <div class="bottom-nav" id="bottomNav" style="display:none">
   <button class="nav-btn" onclick="showScreen('screenChecklist')"><span class="nav-icon">&#9989;</span>Checklist</button>
   <button class="nav-btn" onclick="saveAndHome()"><span class="nav-icon">&#128190;</span>Save Draft</button>
+  <button class="nav-btn" id="handOffNavBtn" onclick="openHandOff()"><span class="nav-icon">&#129309;</span>Hand Off</button>
   <button class="nav-btn" id="voidNavBtn" style="display:none;color:#B8860B;font-weight:800" onclick="voidInspection()"><span class="nav-icon">&#9888;&#65039;</span>Void</button>
   <button class="nav-btn" onclick="showSummary()"><span class="nav-icon">&#128202;</span>Summary</button>
 </div>
@@ -874,6 +903,7 @@ function showApp() {
   if (inspEl && currentUser.name) inspEl.value = currentUser.name;
   renderDrafts();
   loadCloudDrafts();
+  loadReleasedDrafts();
   showScreen('screenHome');
   document.getElementById('allUserNavBtns').style.display = 'flex';
   if (currentUser.role === 'manager' || currentUser.role === 'admin') {
@@ -1097,6 +1127,8 @@ function saveInspectionToFirebase(uploadResult, inspectionId) {
   var docData = {
     formType:state.formType, property:info.property||'', address:info.address||'',
     inspector:info.inspector||'', inspectorId:currentUser?currentUser.id:'',
+    // Hand-off (2026-12-09, additive): who started it and every hand-off along the way.
+    handoffHistory:state.handoffHistory||[], startedByName:state.startedByName||'',
     date:info.date||'', startTime:state.startTime||'', endTime:state.endTime||'',
     // time + itemsTotal (2026-10-08): additive, used so the "House is ready" email
     // (sendReadyEmailIfNeeded) can be rebuilt entirely from the saved record on a
@@ -3302,7 +3334,7 @@ var LEGACY_CHECKOUT_SUMMER_SECTIONS = [
 ];
 
 var state = {};
-function newState() { return {formType:null, selectedProp:null, info:{}, items:{}, draftId:Date.now(), overallStatus:null, _sections:null, maintenanceNotes:'', maintenanceNotesPhotos:[], opsMaintenanceNotes:'', guestFeedback:'', managerNotes:'', invNotes:'', startTime:null, endTime:null, photos:{}, isVoided:false, bedroomInstances:[], bathroomInstances:[], kitchenExtraItems:[], extraItems:{}}; }
+function newState() { return {formType:null, selectedProp:null, info:{}, items:{}, draftId:Date.now(), overallStatus:null, _sections:null, maintenanceNotes:'', maintenanceNotesPhotos:[], opsMaintenanceNotes:'', guestFeedback:'', managerNotes:'', invNotes:'', startTime:null, endTime:null, photos:{}, isVoided:false, bedroomInstances:[], bathroomInstances:[], kitchenExtraItems:[], extraItems:{}, handoffHistory:[], startedByName:''}; }
 state = newState();
 
 // ── Make.com HTTP endpoint — paste your scenario's webhook URL here after setup ──
@@ -3503,6 +3535,7 @@ function loadOpenPropertyIssues(propertyName) {
   if (!box) return;
   box.style.display = 'none';
   box.innerHTML = '';
+  if (_propIssuesCache.property !== propertyName) _propIssuesCache = { property: null, list: [] };
   if (!db || !propertyName) return;
   db.collection('property_issues').where('property', '==', propertyName).get().then(function(snap) {
     // Re-filter client-side rather than adding a second .where() clause — keeps this
@@ -3516,17 +3549,384 @@ function loadOpenPropertyIssues(propertyName) {
       // e.g. Holly Hideaway's Supply Check items, were still showing here).
       .filter(function(x) { if (x.isSupply) return false; var sec = String(x.section || '').trim(); return !/^Supply (Check|Inventory)( — Additional Item)?$/.test(sec); })
       .sort(function(a, b) { return (a.reportedAt || '').localeCompare(b.reportedAt || ''); });
+    // 2026-12-09: keep them for the checklist, which shows each one under its item.
+    _propIssuesCache = { property: propertyName, list: open };
+    var _ck = document.getElementById('screenChecklist');
+    if (_ck && _ck.classList.contains('active') && state.selectedProp && state.selectedProp.name === propertyName) renderChecklistIssues();
     if (!open.length) return;
+    if (inlineIssueForm(state.formType)) {
+      box.innerHTML = '<div class="prop-open-issues-hdr" style="margin-bottom:0">&#9888;&#65039; ' + open.length + ' open follow-up issue' + (open.length !== 1 ? 's' : '') + ' at this home</div>'
+        + '<div style="font-size:11.5px;color:#8a4b00;margin-top:3px">You&rsquo;ll see ' + (open.length !== 1 ? 'each one' : 'it') + ' in the checklist next to the matching item, with a button to mark it resolved.</div>';
+      box.style.display = 'block';
+      return;
+    }
     var html = '<div class="prop-open-issues-hdr">&#9888;&#65039; ' + open.length + ' open follow-up issue' + (open.length !== 1 ? 's' : '') + ' at this property</div>';
     open.forEach(function(iss) {
       var stLabel = iss.status === 'in_progress' ? 'In Progress' : 'Open';
       html += '<div class="prop-issue-row"><div class="prop-issue-txt"><span class="prop-issue-sec">' + esc(iss.section || '') + '</span>' + esc(iss.text || '') + '</div>' +
         '<span class="prop-issue-status ' + esc(iss.status || 'open') + '">' + esc(stLabel) + '</span></div>';
     });
-    html += '<div style="font-size:11px;color:#8a4b00;margin-top:6px;font-style:italic">Status is managed from the Manager Dashboard\'s Open Issues tab.</div>';
+    html += '<div style="font-size:11px;color:#8a4b00;margin-top:6px;font-style:italic">Mark these resolved from any checklist for this home, or from the Mothership&rsquo;s Open Issues tab.</div>';
     box.innerHTML = html;
     box.style.display = 'block';
   }).catch(function(e) { console.warn('[PROPERTY-ISSUE] failed to load open issues for property', propertyName, e); });
+}
+
+// ── Open issues inside the checklist (2026-12-09) ───────────────────────────────
+// Open follow-up issues for the selected home used to sit only in a box on the
+// setup screen. Now, for every checklist inspection, each one is shown inside the
+// checklist right under the item it was flagged on (matched by section + item
+// text, or item text alone), so whoever is updating that item sees it. Issues
+// that don't match an item here (a different inspection type's question, an
+// "Add Item" entry, a renamed room) go in an "Open issues at this home" block at
+// the top of the checklist, so nothing is hidden.
+// Each one has a "Resolved" button that writes to the SAME property_issues record
+// the Mothership's Open Issues tab uses (same fields as setMyPropertyIssueStatus()
+// in My Inspections), then runs the same follow-ups: Spot Check status mirror and
+// the source inspection's `resolved` flag / "House is ready" email.
+// Spot Check and Supply Inventory have no checklist, so they keep the setup box.
+var _propIssuesCache = { property: null, list: [] };
+function inlineIssueForm(t) { return !!t && t !== 'spot_check' && t !== 'supply_inventory'; }
+function normIssueText(t) {
+  return String(t || '').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/^\s*\d+[\.\)]\s+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function issueFlaggedLine(iss) {
+  var when = '';
+  var t = Date.parse(iss.reportedAt || '');
+  if (!isNaN(t)) when = new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  var src = (FORM_META[iss.formType] || {}).name || '';
+  return 'Flagged' + (when ? ' ' + when : '') + (iss.reportedByName ? ' by ' + iss.reportedByName : '') + (src ? ' &middot; ' + esc(src) : '');
+}
+function issueFlagHtml(iss, showWhere) {
+  var st = iss.status === 'in_progress' ? 'In Progress' : 'Open';
+  var h = '<div class="ck-issue-top"><span class="ck-issue-lbl">&#9888;&#65039; Open issue</span>'
+        + '<span class="prop-issue-status ' + esc(iss.status || 'open') + '">' + st + '</span></div>';
+  if (showWhere) h += '<div class="ck-issue-where"><span class="prop-issue-sec">' + esc(iss.section || '') + '</span>' + esc(iss.text || '') + '</div>';
+  if ((iss.notes || '').trim()) h += '<div class="ck-issue-notes">' + esc(iss.notes) + '</div>';
+  var ups = iss.updates || [];
+  if (ups.length) { var u = ups[ups.length - 1]; h += '<div class="ck-issue-notes">&#128172; ' + esc(u.text || '') + ' <span class="ck-issue-meta">&mdash; ' + esc(u.by || '') + '</span></div>'; }
+  if (iss.photos && iss.photos.length) {
+    h += '<div class="ck-issue-photos">';
+    iss.photos.slice(0, 4).forEach(function(url){ if (typeof url === 'string' && /^https?:/.test(url)) h += '<img src="' + esc(url) + '" alt="" onclick="window.open(this.src,\'_blank\')">'; });
+    h += '</div>';
+  }
+  h += '<div class="ck-issue-meta">' + issueFlaggedLine(iss) + '</div>';
+  h += '<div class="ck-issue-actions"><button type="button" class="ck-issue-resolve" onclick="stageResolveCkIssue(\'' + esc(iss.id) + '\')">&#9989; Mark Resolved</button></div>';
+  h += '<div class="ck-issue-confirm" id="ckissc-' + esc(iss.id) + '" style="display:none">'
+     + '<div style="font-size:11.5px;color:var(--dark-gray);margin-bottom:4px">Confirm this is fixed. Optional note (e.g. &ldquo;new hangers in place&rdquo;):</div>'
+     + '<input type="text" id="ckissn-' + esc(iss.id) + '" placeholder="Optional note&hellip;">'
+     + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="ck-issue-ok" onclick="confirmResolveCkIssue(\'' + esc(iss.id) + '\',this)">Confirm Resolved</button>'
+     + '<button type="button" class="ck-issue-cancel" onclick="document.getElementById(\'ckissc-' + esc(iss.id) + '\').style.display=\'none\'">Cancel</button></div></div>';
+  return h;
+}
+function renderChecklistIssues() {
+  var wrap = document.getElementById('checklistWrap'); if (!wrap) return;
+  Array.prototype.slice.call(wrap.querySelectorAll('.ck-issue-flag')).forEach(function(el){ el.parentNode.removeChild(el); });
+  Array.prototype.slice.call(wrap.querySelectorAll('.item-row.has-open-issue')).forEach(function(el){ el.classList.remove('has-open-issue'); });
+  var top = document.getElementById('ckIssuesTop'); if (top) top.parentNode.removeChild(top);
+  if (!inlineIssueForm(state.formType) || !state.selectedProp) return;
+  if (_propIssuesCache.property !== state.selectedProp.name) return;
+  var list = _propIssuesCache.list || [];
+  if (!list.length) return;
+  var answerable = [];
+  try { answerable = collectAllAnswerableItems(); } catch (e) { answerable = []; }
+  var bySecText = {}, byText = {};
+  answerable.forEach(function(x){
+    var t = normIssueText(x.text); if (!t) return;
+    var k1 = String(x.section || '').trim().toLowerCase() + '||' + t;
+    if (!bySecText[k1]) bySecText[k1] = x.key;
+    if (!byText[t]) byText[t] = x.key;
+  });
+  var unmatched = [];
+  list.forEach(function(iss){
+    var t = normIssueText(iss.text);
+    var key = bySecText[String(iss.section || '').trim().toLowerCase() + '||' + t] || byText[t];
+    var row = key ? document.getElementById('row-' + key) : null;
+    if (!row) { unmatched.push(iss); return; }
+    var flag = document.createElement('div');
+    flag.className = 'ck-issue-flag'; flag.id = 'ckiss-' + iss.id;
+    flag.innerHTML = issueFlagHtml(iss, false);
+    var main = row.querySelector('.item-main');
+    if (main && main.nextSibling) row.insertBefore(flag, main.nextSibling); else row.appendChild(flag);
+    row.classList.add('has-open-issue');
+  });
+  if (unmatched.length) {
+    var blk = document.createElement('div');
+    blk.className = 'section-block ck-issues-top'; blk.id = 'ckIssuesTop';
+    blk.innerHTML = '<div class="section-head" style="background:#8a4b00"><span>&#9888;&#65039; Open issues at this home</span><span class="section-badge" style="background:rgba(255,255,255,0.25)">' + unmatched.length + '</span></div>'
+      + '<div style="padding:4px 12px 2px;font-size:11.5px;color:var(--dark-gray)">From earlier inspections, not tied to an item on this checklist. Mark each one resolved once it&rsquo;s fixed.</div>';
+    unmatched.forEach(function(iss){
+      var f = document.createElement('div');
+      f.className = 'ck-issue-flag'; f.id = 'ckiss-' + iss.id;
+      f.innerHTML = issueFlagHtml(iss, true);
+      blk.appendChild(f);
+    });
+    wrap.insertBefore(blk, wrap.firstChild);
+  }
+}
+function stageResolveCkIssue(id) {
+  var c = document.getElementById('ckissc-' + id); if (!c) return;
+  c.style.display = 'block';
+  var n = document.getElementById('ckissn-' + id); if (n) n.focus();
+}
+function confirmResolveCkIssue(id, btn) {
+  if (!db) { showToast('No connection — try again in a moment'); return; }
+  var iss = (_propIssuesCache.list || []).find(function(x){ return x.id === id; });
+  if (!iss) return;
+  var noteEl = document.getElementById('ckissn-' + id);
+  var note = (noteEl && noteEl.value || '').trim();
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  var nowIso = new Date().toISOString();
+  var byName = currentUser ? (currentUser.name || '') : '';
+  var prev = iss.status || 'open';
+  var hist = { from: prev, to: 'resolved', by: byName, date: nowIso, note: note || '' };
+  var patch = { status: 'resolved', resolvedAt: nowIso, resolvedBy: byName, dismissedAt: null, dismissedBy: null, dismissalNote: '',
+    statusHistory: firebase.firestore.FieldValue.arrayUnion(hist) };
+  var formName = ((FORM_META[state.formType] || {}).name) || 'checklist';
+  var noteEntry = { text: (note ? note + ' ' : '') + '(resolved in the app during a ' + formName + ')', by: byName, date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) };
+  patch.updates = firebase.firestore.FieldValue.arrayUnion(noteEntry);
+  db.collection('property_issues').doc(id).update(patch).then(function(){
+    iss.status = 'resolved';
+    _propIssuesCache.list = (_propIssuesCache.list || []).filter(function(x){ return x.id !== id; });
+    var flag = document.getElementById('ckiss-' + id);
+    if (flag) {
+      flag.classList.add('done');
+      flag.innerHTML = '<div class="ck-issue-top"><span class="ck-issue-lbl" style="color:var(--green)">&#9989; Resolved</span></div>'
+        + '<div class="ck-issue-where">' + esc(iss.text || '') + '</div><div class="ck-issue-meta">Marked resolved by ' + esc(byName) + ' &mdash; it&rsquo;s no longer flagged on the Mothership.</div>';
+      var row = flag.closest ? flag.closest('.item-row') : null; if (row) row.classList.remove('has-open-issue');
+    }
+    showToast('Issue marked resolved');
+    syncIssueSource(iss);
+  }).catch(function(e){
+    console.warn('[PROPERTY-ISSUE] resolve from checklist failed', e);
+    if (btn) { btn.disabled = false; btn.textContent = 'Confirm Resolved'; }
+    showToast('Could not save — check your connection and try again', 5000);
+  });
+}
+// Same follow-ups as syncMySpotCheckMirror()/syncMyInspectionResolution(), but the
+// source inspection may be anyone's, so it is read from Firestore instead of from
+// My Inspections' in-memory list.
+function syncIssueSource(iss) {
+  if (!db || !iss || !iss.sourceInspectionId) return;
+  var ref = db.collection('inspections').doc(iss.sourceInspectionId);
+  Promise.all([ ref.get(), db.collection('property_issues').where('sourceInspectionId', '==', iss.sourceInspectionId).get() ]).then(function(r){
+    if (!r[0].exists) return;
+    var insp = Object.assign({ id: r[0].id }, r[0].data());
+    if (iss.formType === 'spot_check' && !(Array.isArray(insp.issues) && insp.issues.length) && insp.status !== 'Resolved') {
+      ref.update({ status: 'Resolved' }).catch(function(){});
+    }
+    var tied = r[1].docs.map(function(d){ return d.data(); });
+    if (!tied.length) return;
+    var allClosed = tied.every(function(p){ return p.status === 'resolved' || p.status === 'dismissed'; });
+    if (!!insp.resolved === allClosed) return;
+    var flip = readyFlipFields(insp, allClosed);
+    ref.update(Object.assign({ resolved: allClosed }, flip)).then(function(){
+      if (allClosed) sendReadyEmailIfNeeded(insp.id);
+    }).catch(function(){});
+  }).catch(function(e){ console.warn('[PROPERTY-ISSUE] source inspection sync failed', e); });
+}
+
+// ── Hand off an unfinished inspection (2026-12-09) ──────────────────────────────
+// Someone who can't finish a checklist taps "Hand Off" and picks a person or
+// "Anyone". The draft leaves their device and shows under "Handed-Off
+// Inspections" on everyone's home screen. Whoever picks it up continues exactly
+// where it was left (same answers, notes, photos, start time, draft id). Anyone can
+// pick up a hand-off, even one meant for a named person (in case that person is
+// out); the app just asks them to confirm first.
+// Data: the giver's drafts doc gets released:true + releasedTo/ToName/ById/ByName/
+// At/Note. Pick-up is one transaction: the giver's doc becomes deleted:true with
+// pickedUpById/ByName/At (so every list and the Mothership drop it), and a copy is
+// saved as the new person's draft (same draft id, userId = them, inspector = them,
+// handoffHistory + startedByName carried through to the submitted inspection).
+var _handedOffIds = {};
+var _releasedDrafts = [];
+var _staffList = null;
+function draftHandedOffAway(data) {
+  if (!data || !currentUser) return false;
+  if (data.released === true) return true;
+  return data.deleted === true && !!data.pickedUpById && String(data.pickedUpById) !== String(currentUser.id);
+}
+function kickOutHandedOffDraft(data) {
+  _handedOffIds[String(data.id)] = true;
+  var who = data.released ? ('it was handed off' + (data.releasedToName ? ' to ' + data.releasedToName : '')) : ('it was picked up by ' + (data.pickedUpByName || 'someone else'));
+  showToast('This inspection is no longer on your list — ' + who + '.', 6000);
+  if (typeof stopAutosave === 'function') stopAutosave();
+  resetToHome();
+}
+// Opening a draft: double-check the cloud copy wasn't handed off from another device.
+function checkDraftStillMine(id) {
+  if (!db || !currentUser) return;
+  db.collection('drafts').doc(currentUser.id + '_' + id).get().then(function(snap){
+    if (!snap.exists) return;
+    var data = snap.data();
+    if (!draftHandedOffAway(data)) return;
+    var drafts = getDrafts(); if (drafts[id]) { delete drafts[id]; try { localStorage.setItem('tlp_drafts', JSON.stringify(drafts)); } catch (e) {} }
+    if (String(state.draftId) === String(id) && state.formType) kickOutHandedOffDraft(data); else _handedOffIds[String(id)] = true;
+  }).catch(function(){});
+}
+function handoffSummaryText() {
+  var h = state.handoffHistory || [];
+  if (!h.length) return '';
+  var names = [state.startedByName || h[0].fromName || ''];
+  h.forEach(function(x){ names.push(x.toName || ''); });
+  return 'started by ' + names[0] + ', then ' + names.slice(1).join(' → ');
+}
+function loadStaffList(cb) {
+  if (_staffList) { cb(_staffList); return; }
+  if (!db) { cb([]); return; }
+  db.collection('users').get().then(function(snap){
+    _staffList = snap.docs.map(function(d){ var v = d.data(); return { id: d.id, name: v.name || v.username || '', active: v.active !== false }; })
+      .filter(function(u){ return u.active && u.name && (!currentUser || String(u.id) !== String(currentUser.id)); })
+      .sort(function(a, b){ return a.name.localeCompare(b.name); });
+    cb(_staffList);
+  }).catch(function(){ cb([]); });
+}
+function openHandOff() {
+  if (!state.formType || !inlineIssueForm(state.formType)) return;
+  if (!db || !currentUser) { showToast('Sign in again to hand this off'); return; }
+  var ov = document.getElementById('handOffOv');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'handOffOv'; ov.className = 'confirm-ov';
+    ov.innerHTML = '<div class="confirm-box" role="dialog" aria-modal="true" style="text-align:left">'
+      + '<h3>&#129309; Hand off this inspection</h3>'
+      + '<p style="margin-bottom:10px">It leaves your list and someone else finishes it from where you stopped. Answers, notes and photos go with it.</p>'
+      + '<label style="font-size:12px;font-weight:700;color:var(--navy)">Hand off to</label>'
+      + '<select id="handOffTo" style="width:100%;margin:4px 0 10px;padding:10px;border:1.5px solid var(--mid-gray);border-radius:8px;font-size:14px"><option value="anyone">Anyone (open for pick-up)</option></select>'
+      + '<label style="font-size:12px;font-weight:700;color:var(--navy)">Note for whoever picks it up <span style="font-weight:400;color:var(--dark-gray)">(optional)</span></label>'
+      + '<textarea id="handOffNote" placeholder="e.g. Upstairs done. Still need bear wires and final walk-through." style="font-family:inherit;width:100%;box-sizing:border-box;min-height:70px;margin-top:4px;padding:8px;border:1.5px solid var(--mid-gray);border-radius:8px;font-size:14px"></textarea>'
+      + '<p style="font-size:11.5px;margin:8px 0 0">Anyone can still pick it up if the person you choose is out.</p>'
+      + '<div class="row" style="margin-top:12px"><button type="button" id="handOffCancel" style="background:white;border:1.5px solid var(--mid-gray);color:var(--text)">Cancel</button>'
+      + '<button type="button" id="handOffOk" style="background:var(--navy);border:none;color:white">Hand Off</button></div></div>';
+    document.body.appendChild(ov);
+    ov.onclick = function(e){ if (e.target === ov) ov.classList.remove('open'); };
+    document.getElementById('handOffCancel').onclick = function(){ ov.classList.remove('open'); };
+    document.getElementById('handOffOk').onclick = function(){ handOffCurrentDraft(); };
+  }
+  document.getElementById('handOffNote').value = '';
+  var sel = document.getElementById('handOffTo');
+  sel.innerHTML = '<option value="anyone">Anyone (open for pick-up)</option>';
+  loadStaffList(function(list){
+    list.forEach(function(u){ var o = document.createElement('option'); o.value = u.id; o.textContent = u.name; sel.appendChild(o); });
+  });
+  var okB = document.getElementById('handOffOk'); okB.disabled = false; okB.textContent = 'Hand Off';
+  ov.classList.add('open');
+}
+function handOffCurrentDraft() {
+  if (!state.formType || !db || !currentUser) return;
+  if (navigator.onLine === false) { showToast('You need a connection to hand this off', 5000); return; }
+  var sel = document.getElementById('handOffTo');
+  var toId = sel ? sel.value : 'anyone';
+  var toName = toId === 'anyone' ? '' : (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '');
+  var note = (document.getElementById('handOffNote').value || '').trim();
+  var okB = document.getElementById('handOffOk'); okB.disabled = true; okB.textContent = 'Handing off…';
+  var draftId = state.draftId;
+  if (!state.startedByName) state.startedByName = (state.info && state.info.inspector) || currentUser.name || '';
+  uploadPendingDraftPhotos(true);
+  saveDraftSilent();
+  var docId = currentUser.id + '_' + draftId;
+  var rel = { released: true, releasedTo: toId, releasedToName: toName, releasedById: currentUser.id, releasedByName: currentUser.name || '',
+    releasedAt: Date.now(), releaseNote: note, deleted: false };
+  _draftCloudChain = _draftCloudChain.then(function(){ return db.collection('drafts').doc(docId).set(rel, { merge: true }); });
+  _draftCloudChain.then(function(){
+    _handedOffIds[String(draftId)] = true;
+    var drafts = getDrafts(); delete drafts[draftId];
+    try { localStorage.setItem('tlp_drafts', JSON.stringify(drafts)); } catch (e) {}
+    document.getElementById('handOffOv').classList.remove('open');
+    if (typeof stopAutosave === 'function') stopAutosave();
+    resetToHome();
+    showToast(toName ? 'Handed off to ' + toName + ' — they’ll see it on their home screen.' : 'Handed off — anyone can pick it up from their home screen.', 5000);
+  }, function(e){
+    console.warn('[HANDOFF] release failed', e);
+    okB.disabled = false; okB.textContent = 'Hand Off';
+    showToast('Could not hand off — check your connection and try again', 5000);
+  });
+  // _draftCloudChain must always resolve (see its comment) — swallow here for later saves.
+  _draftCloudChain = _draftCloudChain.catch(function(){});
+}
+function loadReleasedDrafts() {
+  if (!db || !currentUser) return;
+  db.collection('drafts').where('released', '==', true).get().then(function(snap){
+    _releasedDrafts = snap.docs.map(function(d){ return Object.assign({ _docId: d.id }, d.data()); })
+      .filter(function(d){ return d.released === true && d.deleted !== true && FORM_META[d.formType]; })
+      .sort(function(a, b){ return (b.releasedAt || 0) - (a.releasedAt || 0); });
+    renderReleasedDrafts();
+  }).catch(function(e){ console.warn('[HANDOFF] could not load handed-off drafts', e); });
+}
+function renderReleasedDrafts() {
+  var sec = document.getElementById('releasedSection'), list = document.getElementById('releasedList');
+  if (!sec || !list) return;
+  if (!_releasedDrafts.length) { sec.style.display = 'none'; list.innerHTML = ''; return; }
+  var me = currentUser ? String(currentUser.id) : '';
+  // Ones meant for me first, then open to anyone, then for someone else, then my own.
+  function rank(d){ if (String(d.userId) === me) return 3; if (String(d.releasedTo) === me) return 0; if (d.releasedTo === 'anyone') return 1; return 2; }
+  var items = _releasedDrafts.slice().sort(function(a, b){ return rank(a) - rank(b) || (b.releasedAt || 0) - (a.releasedAt || 0); });
+  list.innerHTML = '';
+  items.forEach(function(d){
+    var meta = FORM_META[d.formType], mine = String(d.userId) === me, forMe = String(d.releasedTo) === me;
+    var pct = 0; try { pct = countDraftProgress(d); } catch (e) {}
+    var whenTxt = d.releasedAt ? new Date(d.releasedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    var forTxt = d.releasedTo === 'anyone' ? 'Open to anyone' : (forMe ? 'For you' : 'For ' + (d.releasedToName || 'someone'));
+    var row = document.createElement('div'); row.className = 'draft-row';
+    var card = document.createElement('div'); card.className = 'draft-card handoff-card' + (forMe ? ' for-me' : '');
+    card.innerHTML = '<div class="draft-icon">' + meta.icon + '</div><div class="draft-info"><div class="draft-name">' + esc(draftTitle(d)) + '</div>'
+      + '<div class="draft-meta">' + meta.name + ' &bull; ' + esc(forTxt) + '</div>'
+      + '<div class="draft-meta">' + (mine ? 'Handed off by you' : 'From ' + esc(d.releasedByName || '')) + (whenTxt ? ' &bull; ' + esc(whenTxt) : '') + '</div>'
+      + (d.releaseNote ? '<div class="handoff-note">&ldquo;' + esc(d.releaseNote) + '&rdquo;</div>' : '')
+      + '</div><div style="text-align:right"><div class="draft-pct">' + pct + '%</div></div>';
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'handoff-btn' + (mine ? ' take-back' : '');
+    btn.innerHTML = mine ? '&#8617;&#65039;<br>Take back' : '&#9995;<br>Pick up';
+    btn.onclick = function(){ pickUpReleasedDraft(d._docId); };
+    row.appendChild(card); row.appendChild(btn); list.appendChild(row);
+  });
+  sec.style.display = 'block';
+}
+function pickUpReleasedDraft(docId) {
+  var d = _releasedDrafts.find(function(x){ return x._docId === docId; });
+  if (!d || !db || !currentUser) return;
+  var me = String(currentUser.id), mine = String(d.userId) === me;
+  var label = draftTitle(d) + ' — ' + ((FORM_META[d.formType] || {}).name || '');
+  var msg = mine ? label + '. It goes back to your Saved Drafts and nobody else can pick it up.'
+    : (d.releasedTo !== 'anyone' && String(d.releasedTo) !== me)
+      ? label + '. This was handed off to ' + (d.releasedToName || 'someone else') + '. Pick it up anyway? You will finish it from where ' + (d.releasedByName || 'they') + ' left off.'
+      : label + '. You will finish it from where ' + (d.releasedByName || 'they') + ' left off.';
+  askConfirm(mine ? 'Take this back?' : 'Pick up this inspection?', msg, mine ? 'Take back' : 'Pick up', function(){
+    var oldRef = db.collection('drafts').doc(docId);
+    var newRef = db.collection('drafts').doc(me + '_' + d.id);
+    var picked = null;
+    db.runTransaction(function(tx){
+      return tx.get(oldRef).then(function(snap){
+        var cur = snap.exists ? snap.data() : null;
+        if (!cur || cur.released !== true || cur.deleted === true) throw new Error('gone');
+        var now = Date.now();
+        var clearRel = { released: false, releasedTo: null, releasedToName: '', releasedById: null, releasedByName: '', releasedAt: null, releaseNote: '' };
+        if (mine) {
+          tx.set(oldRef, Object.assign({}, clearRel, { savedAt: now }), { merge: true });
+          picked = Object.assign({}, cur, clearRel, { savedAt: now });
+          return;
+        }
+        var hist = (cur.handoffHistory || []).concat([{ fromId: cur.userId || null, fromName: cur.releasedByName || '', toId: currentUser.id, toName: currentUser.name || '',
+          releasedTo: cur.releasedTo || 'anyone', releasedToName: cur.releasedToName || '', releasedAt: cur.releasedAt || null, pickedUpAt: now, note: cur.releaseNote || '' }]);
+        var info = Object.assign({}, cur.info || {}, { inspector: currentUser.name || (cur.info || {}).inspector || '' });
+        picked = Object.assign({}, cur, clearRel, { userId: currentUser.id, info: info, handoffHistory: hist,
+          startedByName: cur.startedByName || (cur.info || {}).inspector || cur.releasedByName || '', deleted: false, savedAt: now,
+          pickedUpById: null, pickedUpByName: '', pickedUpAt: null });
+        tx.set(newRef, picked);
+        tx.set(oldRef, { released: false, deleted: true, deletedAt: now, deletedBy: currentUser.name || '',
+          pickedUpById: currentUser.id, pickedUpByName: currentUser.name || '', pickedUpAt: now }, { merge: true });
+      });
+    }).then(function(){
+      delete _handedOffIds[String(picked.id)];
+      var drafts = getDrafts(); drafts[picked.id] = picked;
+      try { localStorage.setItem('tlp_drafts', JSON.stringify(drafts)); } catch (e) { console.warn('Could not cache picked-up draft locally', e); }
+      _releasedDrafts = _releasedDrafts.filter(function(x){ return x._docId !== docId; });
+      renderReleasedDrafts(); renderDrafts();
+      showToast(mine ? 'Taken back — it’s in your Saved Drafts' : 'Picked up — tap Start to continue', 4000);
+      startForm(picked.formType, String(picked.id));
+    }).catch(function(e){
+      if (e && e.message === 'gone') { showToast('Someone already picked this one up', 5000); loadReleasedDrafts(); }
+      else { console.warn('[HANDOFF] pick-up failed', e); showToast('Could not pick up — check your connection and try again', 5000); }
+    });
+  });
 }
 
 function showScreen(id) {
@@ -3569,6 +3969,7 @@ function resetToHome() {
   document.getElementById('globalProg').style.display = 'none';
   setHeader('TLUX Inspections', 'Tahoe Luxury Properties', false);
   renderDrafts();
+  loadReleasedDrafts();
   showScreen('screenHome');
 }
 function setHeader(title, sub, showBack) {
@@ -3584,8 +3985,8 @@ var FORM_META = {
   checkin_winter: {name:'Check In — Winter', icon:'&#10052;'},
   checkout_summer:{name:'Check Out — Summer',  icon:'&#9728;'},
   checkout_winter:{name:'Check Out — Winter',  icon:'&#10052;'},
-  b2b_summer:     {name:'Back-to-Back — Summer', icon:'&#128260;'},
-  b2b_winter:     {name:'Back-to-Back — Winter', icon:'&#128260;'},
+  b2b_summer:     {name:'Check-out/Check-in — Summer', icon:'&#128260;'},
+  b2b_winter:     {name:'Check-out/Check-in — Winter', icon:'&#128260;'},
   kitchen_inv:    {name:'Kitchen Inventory',     icon:'&#127869;'},
   linen_inv:      {name:'Linen Inventory',       icon:'&#128719;'},
   qc_check:       {name:'Quality Control Check', icon:'&#128373;'},
@@ -4651,7 +5052,8 @@ function buildChecklist() {
     gfBlock.appendChild(gfWrap);
     wrap.appendChild(gfBlock);
   }
-
+  // Open follow-up issues for this home, shown under their items (2026-12-09).
+  renderChecklistIssues();
 }
 
 function toggleExtras(key) {
@@ -4922,6 +5324,7 @@ function showSummaryFinal() {
   html += '<strong>Property:</strong> '+esc(state.info.property)+'<br>';
   html += '<strong>Address:</strong> '+esc(state.info.address||'')+'<br>';
   html += '<strong>Inspector:</strong> '+esc(state.info.inspector)+'<br>';
+  if (handoffSummaryText()) html += '<strong>Handed off:</strong> '+esc(handoffSummaryText())+'<br>';
   html += '<strong>Date / Time:</strong> '+formatDate(state.info.date)+' at '+esc(state.info.time)+'<br>';
   if (state.startTime) html += '<strong>Started:</strong> '+esc(state.startTime)+'<br>';
   if (state.endTime) html += '<strong>Completed:</strong> '+esc(state.endTime)+'<br>';
@@ -5055,6 +5458,7 @@ function emailReport(onSuccess) {
   });
   var body='TAHOE LUXURY PROPERTIES - '+FORM_META[state.formType].name.toUpperCase()+'\n'+div+'\n';
   body+='Property: '+info.property+'\nAddress: '+(info.address||'')+'\nDate/Time: '+formatDate(info.date)+' at '+info.time+'\nInspector: '+info.inspector+'\n';
+  if (handoffSummaryText()) body+='Handed off: '+handoffSummaryText()+'\n';
   if (prop&&prop.contact) body+='Operations Contact: '+prop.contact+'\n';
   if (state.startTime) body+='Started: '+state.startTime+'\n';
   if (state.endTime) body+='Completed: '+state.endTime+'\n';
@@ -5966,7 +6370,7 @@ function afterReadyEmailChange(inspId, result) {
 var READY_EMAIL = 'info@tluxp.com';
 var READY_EMAIL_STALE_MS = 3 * 60 * 1000;
 var READY_EMAIL_LAUNCH = '2026-10-08';
-var READY_EMAIL_TYPES = { checkin_summer: 'Check In — Summer', checkin_winter: 'Check In — Winter', b2b_summer: 'Back-to-Back — Summer', b2b_winter: 'Back-to-Back — Winter' };
+var READY_EMAIL_TYPES = { checkin_summer: 'Check In — Summer', checkin_winter: 'Check In — Winter', b2b_summer: 'Check-out/Check-in — Summer', b2b_winter: 'Check-out/Check-in — Winter' };
 function readyWasFlipped(d) {
   return !!d && (d.overallStatus === 'not-ready' || d.overallStatus === 'conditional') && d.resolved === true;
 }
@@ -6154,7 +6558,7 @@ function readyEmailStatusHtml(d) {
 // 'sending' claim older than READY_EMAIL_STALE_MS can be re-claimed; if the claim
 // itself fails (offline), nothing is sent. Content is read from the SAVED record.
 var GUEST_FB_EMAIL = 'info@tluxp.com';
-var GUEST_FB_TYPES = { checkout_summer: 'Check Out — Summer', checkout_winter: 'Check Out — Winter', b2b_summer: 'Back-to-Back — Summer', b2b_winter: 'Back-to-Back — Winter' };
+var GUEST_FB_TYPES = { checkout_summer: 'Check Out — Summer', checkout_winter: 'Check Out — Winter', b2b_summer: 'Check-out/Check-in — Summer', b2b_winter: 'Check-out/Check-in — Winter' };
 function guestFbText(d) { return String((d && d.guestFeedback) || '').trim(); }
 function isGuestFbEmailEligible(d) {
   return !!d && !!GUEST_FB_TYPES[d.formType] && !d.isVoided && guestFbText(d) !== '';
@@ -6342,6 +6746,10 @@ function voidInspection() {
 var _draftCloudChain = Promise.resolve();
 function saveDraftSilent() {
   if (!state.formType) return true;
+  // Hand-off (2026-12-09): once this draft has been handed off (or picked up by
+  // someone else), this device must never write it back — that would revive a
+  // second copy under the old owner. See handOffCurrentDraft()/pickUpReleasedDraft().
+  if (_handedOffIds[String(state.draftId)]) return true;
   setTimeout(function(){ uploadPendingDraftPhotos(false); }, 0);
   // Persist EVERY field needed to fully restore this inspection on reopen:
   // responses/checkboxes (items), photos, inspector notes (invNotes),
@@ -6370,6 +6778,8 @@ function saveDraftSilent() {
     startTime:state.startTime||null,
     endTime:state.endTime||null,
     _sections:state._sections||null,
+    handoffHistory:state.handoffHistory||[],
+    startedByName:state.startedByName||'',
     deleted:false,
     savedAt:Date.now(),
     userId:currentUser?currentUser.id:null
@@ -6479,6 +6889,14 @@ function loadCloudDrafts() {
     });
     snap.docs.forEach(function(d){
       var data=d.data();
+      // Hand-off (2026-12-09): a draft this person released, or that someone
+      // else picked up, no longer lives on this device.
+      if (draftHandedOffAway(data)) {
+        _handedOffIds[String(data.id)] = true;
+        delete local[data.id];
+        if (state.draftId && String(state.draftId)===String(data.id) && state.formType) kickOutHandedOffDraft(data);
+        return;
+      }
       if (data.deleted || _del[data.id]) return;
       if (!local[data.id] || local[data.id].savedAt < data.savedAt) {
         local[data.id]=data;
@@ -6516,6 +6934,9 @@ function loadDraft(id) {
   state.startTime=d.startTime||null;
   state.endTime=d.endTime||null;
   state.isVoided=!!d.isVoided;
+  state.handoffHistory=d.handoffHistory||[];
+  state.startedByName=d.startedByName||'';
+  checkDraftStillMine(id);
   if (d._sections && d._sections.length) {
     // Normal case: the exact question list this inspection was built with.
     state._sections = d._sections;
