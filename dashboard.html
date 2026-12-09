@@ -5649,8 +5649,9 @@ function renderOpenIssues(){
   var prop=document.getElementById('oi-prop').value;
   var manager=document.getElementById('oi-manager').value;
   var search=(document.getElementById('oi-search').value||'').toLowerCase();
-  var list=eligible.filter(function(x){
-    if(status && x.status!==status) return false;
+  // 2026-12-09: the stat tiles follow the Ops Contact / Source / Property / search
+  // filters (everything except Status, so the tiles still show the status split).
+  var scoped=eligible.filter(function(x){
     if(source && x.formType!==source) return false;
     if(prop && x.property!==prop) return false;
     if(manager){
@@ -5660,11 +5661,12 @@ function renderOpenIssues(){
     if(search && !((x.property||'').toLowerCase().indexOf(search)!==-1 || (x.text||'').toLowerCase().indexOf(search)!==-1)) return false;
     return true;
   });
-  document.getElementById('oi-total').textContent=eligible.length;
-  document.getElementById('oi-open').textContent=eligible.filter(function(x){return x.status==='open'||!x.status;}).length;
-  document.getElementById('oi-progress').textContent=eligible.filter(function(x){return x.status==='in_progress';}).length;
-  document.getElementById('oi-resolved').textContent=eligible.filter(function(x){return x.status==='resolved';}).length;
-  document.getElementById('oi-dismissed').textContent=eligible.filter(function(x){return x.status==='dismissed';}).length;
+  var list=scoped.filter(function(x){ return !status || x.status===status; });
+  document.getElementById('oi-total').textContent=scoped.length;
+  document.getElementById('oi-open').textContent=scoped.filter(function(x){return x.status==='open'||!x.status;}).length;
+  document.getElementById('oi-progress').textContent=scoped.filter(function(x){return x.status==='in_progress';}).length;
+  document.getElementById('oi-resolved').textContent=scoped.filter(function(x){return x.status==='resolved';}).length;
+  document.getElementById('oi-dismissed').textContent=scoped.filter(function(x){return x.status==='dismissed';}).length;
   var tableEl=document.getElementById('openIssuesTable');
   if(!list.length){ tableEl.innerHTML='<div class="empty">No follow-up issues found</div>'; return; }
   list.sort(function(a,b){return (b.reportedAt||'').localeCompare(a.reportedAt||'');});
@@ -5673,7 +5675,7 @@ function renderOpenIssues(){
   // photos, status control, update history and Send Notification. Every control
   // inside keeps its previous element id (oi-sel-/oi-confirm-/oi-note-/oi-notify-)
   // so the existing status, update and notification functions are unchanged.
-  var html='<div class="oi-count">Showing '+list.length+' of '+eligible.length+' issue'+(eligible.length!==1?'s':'')+' &middot; click a row to see notes, photos, history and actions</div>';
+  var html='<div class="oi-count">Showing '+list.length+' of '+scoped.length+' issue'+(scoped.length!==1?'s':'')+' &middot; click a row to see notes, photos, history and actions</div>';
   html+='<table class="oi-table"><colgroup><col style="width:9%"><col style="width:17%"><col style="width:12%"><col style="width:11%"><col style="width:31%"><col style="width:11%"><col style="width:9%"></colgroup>';
   html+='<thead><tr><th>Reported</th><th>House</th><th>Inspector</th><th>Source</th><th>Issue</th><th>Status</th><th>Activity</th></tr></thead><tbody>';
   var anyOpen=false;
