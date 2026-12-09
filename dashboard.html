@@ -2458,7 +2458,9 @@ var _myHousesSearch=''; // shared free-text house-name search across every Prope
 // status for openissues/supply/complaints (openissues also accepts the
 // synthetic value 'unresolved' meaning Open+In Progress combined, which is
 // what the Open Issues summary card jumps to).
-var _myHousesSecondary={checkinout:'',openissues:'',supply:'',qc:'',seasonal:'',complaints:''};
+// 2026-12-09: the Issues tab opens on Open + In Progress, so its count matches
+// what still needs doing (resolved/dismissed are one filter change away).
+var _myHousesSecondary={checkinout:'',openissues:'unresolved',supply:'',qc:'',seasonal:'',complaints:''};
 
 function initMyHousesTab(){
   populateContactSelect('mh-contact');
@@ -2723,12 +2725,17 @@ function renderMyHouses(){
   if(active==='checkinout'){
     html+=mhTableHtml(['House','Activity','Date','Inspector','Status'],checkInOutFiltered.slice().sort(function(a,b){return (b.submittedAt||'').localeCompare(a.submittedAt||'');}).map(function(i){
       var hasIssues=maintIssueCount(i)>0;
+      // 2026-12-09: same follow-up-aware badge as the Seasonal table.
+      var ciTotal=maintIssueCount(i), ciOpen=hasIssues?openIssueCount(i):0;
+      var ciLabel=ciTotal+' Issue'+(ciTotal!==1?'s':'');
       return [
         '<span class="mh-house-cell">'+esc(i.property||'')+'</span>',
         '<span class="mh-activity-icon">'+mhActivityTypeIconHtml(i.formType)+' '+esc(TYPE_LABELS[i.formType]||i.formType||'')+'</span>',
         esc(i.submittedAt?fmtDateTime(i.submittedAt):''),
         esc(i.inspector||''),
-        hasIssues?'<span class="badge b-issue">'+maintIssueCount(i)+' Issue'+(maintIssueCount(i)!==1?'s':'')+'</span>':'<span class="badge b-clear">All Clear</span>'
+        !hasIssues?'<span class="badge b-clear">All Clear</span>'
+          :ciOpen===0?'<span class="badge b-clear">'+ciLabel+' — Resolved</span>'
+          :'<span class="badge b-issue">'+ciLabel+(ciOpen<ciTotal?' ('+ciOpen+' open)':'')+'</span>'
       ];
     }));
   } else if(active==='openissues'){
