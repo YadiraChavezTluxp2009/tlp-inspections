@@ -108,7 +108,9 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
 .prop-issue-status.in_progress{background:#FFF3E0;color:#CC6600}
 /* Open issues inside the checklist (2026-12-09) */
 .ck-issue-flag{margin:6px 10px 8px;padding:8px 10px;background:#FFF3E0;border-left:3px solid var(--orange);border-radius:8px;font-size:12.5px;color:var(--text)}
-.ck-issues-top .ck-issue-flag{margin:8px 12px}
+.ck-ref-row{background:#FFFBF4}
+.ck-ref-row .item-text{font-style:italic}
+.ck-ref-sub{font-size:11px;color:var(--dark-gray);font-style:normal;margin-top:2px}
 .ck-issue-flag.done{background:#E8F5E9;border-left-color:var(--green)}
 .ck-issue-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ck-issue-lbl{font-weight:800;color:#8a4b00;font-size:12px}
@@ -3619,8 +3621,49 @@ function issueFlagHtml(iss, showWhere) {
      + '<button type="button" class="ck-issue-cancel" onclick="document.getElementById(\'ckissc-' + esc(iss.id) + '\').style.display=\'none\'">Cancel</button></div></div>';
   return h;
 }
+// 2026-12-09 (v2): every issue goes in the body of the checklist — no box at the top.
+//   1) Exact match: same section + question text, or same question text.
+//   2) Close match: the question on THIS checklist that shares the most key words
+//      (e.g. a QC "At least 20 matching hangers in closet" issue lands under a
+//      Check-in's "…closet with hangers" item). Needs 2+ shared words (all of them
+//      if the issue has fewer), covering at least half of the issue's words.
+//   3) No close match (e.g. a "+ Add Item" entry): the original question is shown
+//      as a reference line ("from an earlier …", nothing to answer) at the end of
+//      the section it was created in, with the issue and Resolve under it.
+var ISSUE_STOPWORDS = {the:1,and:1,are:1,there:1,for:1,with:1,all:1,any:1,each:1,every:1,that:1,this:1,from:1,into:1,onto:1,have:1,has:1,was:1,were:1,not:1,but:1,you:1,your:1,our:1,its:1,they:1,them:1,
+  least:1,need:1,needs:1,needed:1,check:1,checked:1,make:1,sure:1,ensure:1,please:1,item:1,items:1,area:1,yes:1,new:1,one:1,two:1,more:1,less:1,only:1,also:1,did:1,does:1,should:1,will:1,can:1,if:1,applicable:1,properly:1,good:1,condition:1,working:1,present:1};
+function issueTokens(t) {
+  var out = {};
+  String(t || '').toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z\s]/g, ' ').split(/\s+/).forEach(function(w){
+    if (w.length < 3 || ISSUE_STOPWORDS[w]) return;
+    if (w.length > 4 && /ies$/.test(w)) w = w.slice(0, -3) + 'y';
+    else if (w.length > 4 && /(ches|shes|sses|xes)$/.test(w)) w = w.slice(0, -2);
+    else if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) w = w.slice(0, -1);
+    out[w] = 1;
+  });
+  return Object.keys(out);
+}
+// Which section an issue belongs to: its [Tag] (QC items) or its section name, minus
+// " — Additional Item" and the room number/name ("Bedroom 2 — Primary" → "bedroom").
+function issueSectionHint(iss) {
+  var tag = String(iss.text || '').match(/^\s*\[([^\]]+)\]/);
+  var s = (tag ? tag[1] : String(iss.section || '')).replace(/\s*—\s*Additional Item\s*$/i, '');
+  if (/^bed\s*room/i.test(s)) return 'bedroom';
+  if (/^bath\s*room/i.test(s)) return 'bathroom';
+  return s.trim().toLowerCase();
+}
+function sectionMatchesHint(title, dynamic, hint) {
+  if (!hint) return false;
+  var t = String(title || '').toLowerCase();
+  if (hint === 'bedroom') return dynamic === 'bedroom' || /^bedroom/.test(t);
+  if (hint === 'bathroom') return dynamic === 'bathroom' || /^bathroom/.test(t);
+  if (t === hint || t.indexOf(hint) === 0 || hint.indexOf(t) === 0) return true;
+  var a = issueTokens(t), b = issueTokens(hint);
+  return a.some(function(w){ return b.indexOf(w) !== -1; });
+}
 function renderChecklistIssues() {
   var wrap = document.getElementById('checklistWrap'); if (!wrap) return;
+  Array.prototype.slice.call(wrap.querySelectorAll('.ck-ref-row')).forEach(function(el){ el.parentNode.removeChild(el); });
   Array.prototype.slice.call(wrap.querySelectorAll('.ck-issue-flag')).forEach(function(el){ el.parentNode.removeChild(el); });
   Array.prototype.slice.call(wrap.querySelectorAll('.item-row.has-open-issue')).forEach(function(el){ el.classList.remove('has-open-issue'); });
   var top = document.getElementById('ckIssuesTop'); if (top) top.parentNode.removeChild(top);
@@ -3628,41 +3671,79 @@ function renderChecklistIssues() {
   if (_propIssuesCache.property !== state.selectedProp.name) return;
   var list = _propIssuesCache.list || [];
   if (!list.length) return;
+  var sections = state._sections || [];
   var answerable = [];
   try { answerable = collectAllAnswerableItems(); } catch (e) { answerable = []; }
+  // section index for each answerable key (room keys are bedI#_#/bathI#_#, extras extra_si_#)
+  function keySection(key) {
+    var m = /^extra_(\d+)_/.exec(key); if (m) return +m[1];
+    if (/^bedI/.test(key)) return sections.findIndex(function(s){ return s.dynamic === 'bedroom'; });
+    if (/^bathI/.test(key)) return sections.findIndex(function(s){ return s.dynamic === 'bathroom'; });
+    if (/^kitx/.test(key)) return -1;
+    return parseInt(key, 10);
+  }
   var bySecText = {}, byText = {};
-  answerable.forEach(function(x){
-    var t = normIssueText(x.text); if (!t) return;
-    var k1 = String(x.section || '').trim().toLowerCase() + '||' + t;
-    if (!bySecText[k1]) bySecText[k1] = x.key;
-    if (!byText[t]) byText[t] = x.key;
+  var cands = answerable.map(function(x){
+    var t = normIssueText(x.text), si = keySection(x.key), sec = sections[si] || {};
+    if (t) {
+      var k1 = String(x.section || '').trim().toLowerCase() + '||' + t;
+      if (!bySecText[k1]) bySecText[k1] = x.key;
+      if (!byText[t]) byText[t] = x.key;
+    }
+    return { key: x.key, toks: issueTokens(x.text), si: si, title: sec.title || x.section, dynamic: sec.dynamic };
   });
-  var unmatched = [];
-  list.forEach(function(iss){
-    var t = normIssueText(iss.text);
-    var key = bySecText[String(iss.section || '').trim().toLowerCase() + '||' + t] || byText[t];
-    var row = key ? document.getElementById('row-' + key) : null;
-    if (!row) { unmatched.push(iss); return; }
+  function closestKey(iss) {
+    var it = issueTokens(iss.text); if (!it.length) return null;
+    var hint = issueSectionHint(iss), need = Math.min(2, it.length), best = null;
+    cands.forEach(function(c){
+      var shared = it.filter(function(w){ return c.toks.indexOf(w) !== -1; }).length;
+      if (shared < need || shared / it.length < 0.5) return;
+      var score = shared + (sectionMatchesHint(c.title, c.dynamic, hint) ? 0.5 : 0) + shared / Math.max(c.toks.length, 1) * 0.1;
+      if (!best || score > best.score) best = { key: c.key, score: score };
+    });
+    return best ? best.key : null;
+  }
+  function blockFor(si) { var b = document.getElementById('sec-badge-' + si); return b ? b.closest('.section-block') : null; }
+  function sectionFor(iss) {
+    var hint = issueSectionHint(iss), i;
+    for (i = 0; i < sections.length; i++) if (sectionMatchesHint(sections[i].title, sections[i].dynamic, hint) && blockFor(i)) return i;
+    // otherwise the section whose questions share the most words with the issue
+    var it = issueTokens(iss.text), bestI = -1, bestN = 0;
+    cands.forEach(function(c){ var n = it.filter(function(w){ return c.toks.indexOf(w) !== -1; }).length; if (n > bestN && blockFor(c.si)) { bestN = n; bestI = c.si; } });
+    if (bestI !== -1) return bestI;
+    for (i = 0; i < sections.length; i++) if (blockFor(i)) return i;
+    return -1;
+  }
+  function addFlag(row, iss) {
     var flag = document.createElement('div');
     flag.className = 'ck-issue-flag'; flag.id = 'ckiss-' + iss.id;
     flag.innerHTML = issueFlagHtml(iss, false);
     var main = row.querySelector('.item-main');
     if (main && main.nextSibling) row.insertBefore(flag, main.nextSibling); else row.appendChild(flag);
     row.classList.add('has-open-issue');
-  });
-  if (unmatched.length) {
-    var blk = document.createElement('div');
-    blk.className = 'section-block ck-issues-top'; blk.id = 'ckIssuesTop';
-    blk.innerHTML = '<div class="section-head" style="background:#8a4b00"><span>&#9888;&#65039; Open issues at this home</span><span class="section-badge" style="background:rgba(255,255,255,0.25)">' + unmatched.length + '</span></div>'
-      + '<div style="padding:4px 12px 2px;font-size:11.5px;color:var(--dark-gray)">From earlier inspections, not tied to an item on this checklist. Mark each one resolved once it&rsquo;s fixed.</div>';
-    unmatched.forEach(function(iss){
-      var f = document.createElement('div');
-      f.className = 'ck-issue-flag'; f.id = 'ckiss-' + iss.id;
-      f.innerHTML = issueFlagHtml(iss, true);
-      blk.appendChild(f);
-    });
-    wrap.insertBefore(blk, wrap.firstChild);
   }
+  list.forEach(function(iss){
+    var t = normIssueText(iss.text);
+    var key = bySecText[String(iss.section || '').trim().toLowerCase() + '||' + t] || byText[t] || closestKey(iss);
+    var row = key ? document.getElementById('row-' + key) : null;
+    if (row) { addFlag(row, iss); return; }
+    // Reference line for a question that isn't on this checklist.
+    var si = sectionFor(iss), block = si !== -1 ? blockFor(si) : null;
+    var ref = document.createElement('div');
+    ref.className = 'item-row ck-ref-row'; ref.id = 'ckref-' + iss.id;
+    var src = (FORM_META[iss.formType] || {}).name;
+    ref.innerHTML = '<div class="item-main"><div class="item-text">' + esc(String(iss.text || '').replace(/^\s*\[[^\]]*\]\s*/, '') || '(no description)')
+      + '<div class="ck-ref-sub">From an earlier ' + esc(src || 'inspection') + ' &mdash; not a question on this checklist</div></div></div>';
+    addFlag(ref, iss);
+    if (block) {
+      var rows = block.querySelectorAll('.item-row:not(.ck-ref-row)');
+      var after = block.querySelectorAll('.ck-ref-row');
+      var last = after.length ? after[after.length - 1] : (rows.length ? rows[rows.length - 1] : null);
+      if (last) last.parentNode.insertBefore(ref, last.nextSibling); else block.appendChild(ref);
+    } else {
+      wrap.appendChild(ref);
+    }
+  });
 }
 function stageResolveCkIssue(id) {
   var c = document.getElementById('ckissc-' + id); if (!c) return;
