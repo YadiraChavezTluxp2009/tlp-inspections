@@ -106,6 +106,7 @@ tr:hover td{background:#fafbfe}
 /* BADGES */
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
 .b-ok{background:#D6E4F0;color:var(--navy)}
+.b-airbnb{background:#FCE4EC;color:#AD1457;margin-left:2px} /* Airbnb booking source on checkouts (from Track) */
 .b-done{background:#D6E4F0;color:var(--navy)}
 .b-recent{background:#D6E4F0;color:var(--navy)}
 .b-pending{background:#FFF3E0;color:var(--orange)}
@@ -827,6 +828,7 @@ table.mn-tasks th{position:static}
             <input id="il-prop" oninput="renderInspLog()" placeholder="🔍 Property…" style="width:170px">
             <select id="il-insp" onchange="renderInspLog()"><option value="">All Inspectors</option></select>
             <select id="il-mgr" onchange="renderInspLog()"><option value="">All Operations Contacts</option></select>
+            <select id="il-src" onchange="renderInspLog()" title="Booking source of the reservation that checked out (from Track)"><option value="">All Bookings</option><option value="airbnb">Airbnb Checkouts</option></select>
           </div>
         </div>
         <div class="tbl-wrap"><div id="inspLogTable"><div class="loading">Loading…</div></div></div>
@@ -1428,6 +1430,65 @@ function loadTrackProperties(){
 }
 // loadTrackProperties() now runs from showApp() — the database only answers
 // signed-in staff.
+
+// ── CHECKOUT BOOKING SOURCE (2026-12-16) ─────────────────────────────────
+// The hourly Track sync also writes track_sync/checkouts: one entry per Track
+// reservation that departed in the last year ({unitId, reservationId,
+// departure (YYYY-MM-DD), channel, airbnb}) plus units {unitId: nameKey}. A checkout inspection is matched to
+// the latest departure at that home on or up to CHECKOUT_MATCH_DAYS before the
+// inspection date. Only Airbnb reservations get the pink "Airbnb" label; nothing
+// is stored on the inspection and nothing is typed in by hand.
+var CHECKOUT_TYPES=['checkout_summer','checkout_winter','b2b_summer','b2b_winter'];
+var CHECKOUT_MATCH_DAYS=7;
+var TRACK_CHECKOUTS={loaded:false,byUnit:{},byKey:{}};
+function applyTrackCheckouts(doc){
+  var byUnit={},byKey={};
+  (doc&&doc.departures||[]).forEach(function(r){
+    if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.departure||''))return;
+    if(r.unitId!=null)(byUnit[r.unitId]=byUnit[r.unitId]||[]).push(r);
+    var k=r.nameKey||(doc.units&&doc.units[r.unitId])||'';
+    if(k)(byKey[k]=byKey[k]||[]).push(r);
+  });
+  function srt(m){Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return a.departure<b.departure?1:a.departure>b.departure?-1:0;});});}
+  srt(byUnit);srt(byKey);
+  TRACK_CHECKOUTS={loaded:true,byUnit:byUnit,byKey:byKey};
+}
+function loadTrackCheckouts(){
+  if(!db)return;
+  db.collection('track_sync').doc('checkouts').get().then(function(snap){
+    if(!snap.exists)return;
+    applyTrackCheckouts(snap.data());
+    try{if(typeof _insp!=='undefined'&&_insp&&_insp.length)renderInspLog();}catch(e){console.warn('[TRACK] checkout re-render skipped',e);}
+  }).catch(function(e){console.warn('[TRACK] checkout booking sources unavailable',e);});
+}
+// Inspection day as YYYY-MM-DD: the inspector's date field, else the Pacific day it was submitted.
+function inspDayYmd(i){
+  if(i&&/^\d{4}-\d{2}-\d{2}$/.test(i.date||''))return i.date;
+  if(!i||!i.submittedAt)return '';
+  try{return new Date(i.submittedAt).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});}catch(e){return String(i.submittedAt).slice(0,10);}
+}
+function ymdMinusDays(ymd,n){var d=new Date(ymd+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);}
+// The Track reservation this checkout inspection followed, or null.
+function checkoutReservation(i){
+  if(!i||CHECKOUT_TYPES.indexOf(i.formType)===-1||!TRACK_CHECKOUTS.loaded)return null;
+  var day=inspDayYmd(i); if(!day)return null;
+  var p=PROPERTIES.find(function(x){return x.name===i.property;});
+  var list=(p&&p.track&&p.track.unitId!=null&&TRACK_CHECKOUTS.byUnit[p.track.unitId])||TRACK_CHECKOUTS.byKey[trackNameKey(i.property)]||[];
+  var earliest=ymdMinusDays(day,CHECKOUT_MATCH_DAYS);
+  for(var n=0;n<list.length;n++){var r=list[n];if(r.departure<=day&&r.departure>=earliest)return r;}
+  return null;
+}
+function airbnbDetailHtml(i){
+  var r=checkoutReservation(i); if(!r||!r.airbnb)return '';
+  return '<div class="insp-detail-heading" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">&#127968; Booking source <span class="badge b-airbnb" style="text-transform:none;letter-spacing:normal">Airbnb</span>'
+    +'<span style="font-weight:400;font-size:12px;color:var(--dark-gray);text-transform:none;letter-spacing:normal">'+(r.reservationId?'Track reservation #'+esc(String(r.reservationId)):'From Track')+(r.departure?' &middot; departed '+esc(r.departure):'')+'</span></div>';
+}
+function isAirbnbCheckout(i){var r=checkoutReservation(i);return !!(r&&r.airbnb);}
+function airbnbBadgeHtml(i){
+  var r=checkoutReservation(i); if(!r||!r.airbnb)return '';
+  var tip='Booked through Airbnb (from Track)'+(r.reservationId?' — reservation #'+r.reservationId:'')+(r.departure?', departed '+r.departure:'');
+  return ' <span class="badge b-airbnb" title="'+esc(tip)+'">Airbnb</span>';
+}
 // ── end TRACK SYNC ───────────────────────────────────────────────────────
 
 // Operations Contacts who no longer have any active homes (per explicit user
@@ -1541,7 +1602,7 @@ function doLogout(){clearSession();staffSignOut().then(function(){location.reloa
 var _insp=[], _trainings={}, _propIssues=[], _supplyReqs=[];
 var _trackLoadStarted=false;
 function showApp(){
-  if(!_trackLoadStarted){_trackLoadStarted=true;loadTrackProperties();}
+  if(!_trackLoadStarted){_trackLoadStarted=true;loadTrackProperties();loadTrackCheckouts();}
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('app').style.display='flex';
   document.getElementById('userPill').textContent=currentUser.name||currentUser.username||'';
@@ -3557,8 +3618,11 @@ function renderInspLog(){
   var prop=(document.getElementById('il-prop').value||'').toLowerCase();
   var insp=document.getElementById('il-insp').value;
   var mgrF=document.getElementById('il-mgr').value;
+  var srcEl=document.getElementById('il-src');
+  var srcF=srcEl?srcEl.value:'';
   var list=filterDays(_insp,days).filter(function(i){
     if(CHECKIN_CHECKOUT_TYPES.indexOf(i.formType)===-1)return false;
+    if(srcF==='airbnb'&&!isAirbnbCheckout(i))return false;
     if(type&&i.formType!==type)return false;
     if(prop&&!(i.property||'').toLowerCase().includes(prop))return false;
     if(insp&&i.inspector!==insp)return false;
@@ -3576,7 +3640,7 @@ function renderInspLog(){
   document.getElementById('sl-issues').textContent=issues;
   document.getElementById('sl-week').textContent=week;
   document.getElementById('sl-props').textContent=props;
-  if(!list.length){document.getElementById('inspLogTable').innerHTML='<div class="empty">No inspections found</div>';return;}
+  if(!list.length){document.getElementById('inspLogTable').innerHTML='<div class="empty">'+(srcF==='airbnb'&&!TRACK_CHECKOUTS.loaded?'Airbnb booking sources from Track aren\'t available yet — try again in a minute.':'No inspections found')+'</div>';return;}
   var html='<table><thead><tr><th>Date</th><th>Property</th><th>Inspector</th><th>Type</th><th>Check-In Status</th><th>Overall Status</th><th>Items OK</th><th>Issues Found</th><th>N/A</th><th>Details</th><th>Photos</th></tr></thead><tbody>';
   var checkinStatusLabels={'ready':{txt:'✅ Ready',cls:'b-ready'},'not-ready':{txt:'❌ Not Ready',cls:'b-not-ready'},'conditional':{txt:'⚠️ Conditional',cls:'b-conditional'},'VOID':{txt:'🚫 VOID',cls:'b-void'}};
   list.forEach(function(i){
@@ -3607,7 +3671,7 @@ function renderInspLog(){
     var issueBadgeTxt=hasIssues?(maintIssueCount(i)+' Issue'+(maintIssueCount(i)!==1?'s':'')+(isResolved?' — Resolved':'')):'All Clear';
     html+='<tr>';
     html+='<td style="white-space:nowrap">'+esc(i.submittedAt?fmtDateTime(i.submittedAt):'')+'</td>';
-    html+='<td style="font-weight:600;min-width:160px">'+esc(i.property||'')+(guestFbText(i)?' <span class="badge" style="background:#F3E5F5;color:#6a1b9a" title="Guest Condition Feedback — see Details">&#128100; Guest feedback</span>':'')+'</td>';
+    html+='<td style="font-weight:600;min-width:160px">'+esc(i.property||'')+airbnbBadgeHtml(i)+(guestFbText(i)?' <span class="badge" style="background:#F3E5F5;color:#6a1b9a" title="Guest Condition Feedback — see Details">&#128100; Guest feedback</span>':'')+'</td>';
     html+='<td>'+esc(i.inspector||'')+'</td>';
     html+='<td><span class="badge b-ok">'+esc(TYPE_LABELS[i.formType]||i.formType||'')+'</span></td>';
     html+='<td>'+(checkinSt?'<span class="badge '+checkinSt.cls+'">'+checkinSt.txt+'</span>':'<span class="no-photo">&mdash;</span>')+'</td>';
@@ -3628,6 +3692,7 @@ function renderInspLog(){
     html+='</tr>';
     if(hasDetails){
       html+='<tr class="insp-detail-row" id="insp-detail-'+safeId+'" style="display:none"><td colspan="11">';
+      html+=airbnbDetailHtml(i);
       if(hasIssues){
         html+='<div class="insp-detail-heading">&#128295; '+buildIssueStatusSummary(issueList,i.id)+'</div>';
         html+=cxIssueListHtml(i,safeId,'readonly');
@@ -7057,6 +7122,7 @@ function openLb(inspId){
   console.log('[PHOTO-DEBUG] Dashboard opening photo lightbox',{inspectionId:insp.id,property:insp.property,rawPhotoUrls:insp.photoUrls,normalizedCount:photos.length,photoUploadFailCount:insp.photoUploadFailCount||0});
   _lbPhotos=photos;
   document.getElementById('lbProp').textContent=insp.property||'';
+  if(isAirbnbCheckout(insp))document.getElementById('lbProp').insertAdjacentHTML('beforeend',airbnbBadgeHtml(insp));
   document.getElementById('lbMeta').textContent=(insp.submittedAt?insp.submittedAt.slice(0,10):'')+' · '+(insp.inspector||'')+' · '+(TYPE_LABELS[insp.formType]||insp.formType||'');
   document.getElementById('lbCount').textContent=photos.length+' photo'+(photos.length!==1?'s':'');
   var grid=document.getElementById('lbGrid');
