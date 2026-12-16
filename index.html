@@ -89,6 +89,12 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
 .prop-stays b{font-weight:800}
 .prop-stays .stay-muted{color:var(--dark-gray);font-size:11px}
 .prop-stays .stay-today{display:inline-block;background:#F0A500;color:white;border-radius:4px;padding:0 6px;font-size:10.5px;font-weight:800;margin-left:4px}
+/* Departing Reservation (checkout types, 2026-12-16) — same box as the stays strip above */
+.prop-departing .dep-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px}
+.prop-departing .dep-title{font-weight:800;font-size:12.5px}
+.prop-departing .dep-grid{display:flex;flex-wrap:wrap;column-gap:14px}
+.prop-departing.is-airbnb{background:#FDF0F5;border-left-color:#D81B60}
+.airbnb-pill{display:inline-block;background:#FCE4EC;color:#AD1457;border:1.5px solid #F48FB1;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap;letter-spacing:.2px}
 .prop-tags{display:flex;flex-wrap:wrap;gap:6px}
 .prop-tag{background:var(--light-blue);color:var(--navy);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600}
 .prop-tag.pets{background:#E8F5EE;color:var(--green)}
@@ -456,6 +462,7 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
     <div class="prop-card" id="propCard">
       <div class="prop-card-name" id="propCardName"></div>
       <div class="prop-card-addr" id="propCardAddr"></div>
+      <div class="prop-stays prop-departing" id="propDeparting"></div>
       <div class="prop-stays" id="propStays"></div>
       <div id="propNotes" style="display:none;font-size:11px;color:#555;margin:6px 0 0;padding:8px 10px;background:#FFF8E1;border-radius:6px;border-left:3px solid #F0A500;white-space:pre-wrap;max-height:120px;overflow-y:auto"></div>
       <div class="prop-tags" id="propTags"></div>
@@ -2123,6 +2130,52 @@ function stayLine(label, s, dateField, extra) {
   return '<div><b>' + label + ':</b> ' + esc(fmtStayDate(s[dateField])) + today + (extra || '') +
     (bits.length ? ' <span class="stay-muted">· ' + esc(bits.join(' · ')) + '</span>' : '') + '</div>';
 }
+// ── Departing Reservation (2026-12-16) ──
+// On the four checkout inspection types, shows the Track reservation that is
+// checking out: the latest departure at this home, today or up to
+// DEPARTING_MATCH_DAYS ago (the hourly Track sync puts it in p.track.lastDeparture).
+// The booking source comes from the same sync; Airbnb stays get a pink label.
+var DEPARTING_TYPES = ['checkout_summer', 'checkout_winter', 'b2b_summer', 'b2b_winter'];
+var DEPARTING_MATCH_DAYS = 7;
+function departingStay(p) {
+  var s = p && p.track && p.track.lastDeparture;
+  if (!s || !s.departure) return null;
+  var today = TRACK_SYNC.trackToday || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  var d = new Date(today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - DEPARTING_MATCH_DAYS);
+  return s.departure >= d.toISOString().slice(0, 10) && s.departure <= today ? s : null;
+}
+function bookingSourceLabel(s) {
+  if (s.airbnb) return 'Airbnb';
+  var c = String(s.channel || '');
+  var names = { owner: 'Owner stay', pms: 'Direct (booked in Track)', 'track ecommerce': 'TLUXP website', homeaway: 'Vrbo' };
+  return names[c.toLowerCase()] || c || 'Not listed in Track';
+}
+function renderDepartingStay(p) {
+  var el = document.getElementById('propDeparting');
+  if (!el) return;
+  el.classList.remove('show', 'is-airbnb'); el.innerHTML = '';
+  if (DEPARTING_TYPES.indexOf(state.formType) === -1 || !p || !p.track) return;
+  var s = departingStay(p);
+  var html = '<div class="dep-head"><span class="dep-title">Departing Reservation</span>' +
+    (s && s.airbnb ? '<span class="airbnb-pill">Airbnb</span>' : '') + '</div>';
+  if (!s) {
+    html += '<div class="stay-muted">No checkout in Track in the last ' + DEPARTING_MATCH_DAYS + ' days.</div>';
+  } else {
+    var o = s.occupants || {};
+    var guests = 0; Object.keys(o).forEach(function(k){ if (k !== 'pets' && typeof o[k] === 'number') guests += o[k]; });
+    var pets = typeof o.pets === 'number' ? o.pets : 0;
+    var today = TRACK_SYNC.trackToday && s.departure === TRACK_SYNC.trackToday ? '<span class="stay-today">TODAY</span>' : '';
+    html += '<div><b>Check-in:</b> ' + esc(fmtStayDate(s.arrival)) + '</div>' +
+      '<div><b>Checkout:</b> ' + esc(fmtStayDate(s.departure)) + today + '</div>' +
+      '<div class="dep-grid"><span><b>Nights:</b> ' + esc(String(s.nights != null ? s.nights : '—')) + '</span>' +
+      '<span><b>Guests:</b> ' + (s.occupants ? guests : '—') + '</span>' +
+      '<span><b>Pets:</b> ' + (s.occupants ? pets : '—') + '</span></div>' +
+      '<div><b>Booking source:</b> ' + esc(bookingSourceLabel(s)) + '</div>';
+    if (s.airbnb) el.classList.add('is-airbnb');
+  }
+  el.innerHTML = html;
+  el.classList.add('show');
+}
 function renderPropStays(p) {
   var el = document.getElementById('propStays');
   if (!el) return;
@@ -3517,6 +3570,7 @@ function selectProperty(p) {
     document.getElementById('fieldBedrooms').value = p.bedrooms;
   }
   document.getElementById('propCard').classList.add('show');
+  renderDepartingStay(p);
   renderPropStays(p);
   loadOpenPropertyIssues(p.name);
 }
