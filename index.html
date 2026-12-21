@@ -1412,14 +1412,15 @@ function myIsSupplyIssue(x){
   var sec=String(x.section||'').trim();
   return sec==='Supply Check'||sec==='Supply Inventory'||sec==='Supply Check — Additional Item'||sec==='Supply Inventory — Additional Item';
 }
-function myOpenIssueCount(insp){
+function myOpenIssueCount(insp,issuePool){
+  var pool=issuePool||_myPropIssues;
   var list=insp.issues||[];
   if(!list.length) return insp.resolved?0:Math.max(0,insp.issuesFound||0);
   var open=0;
   list.forEach(function(x,xi){
     if(myIsSupplyIssue(x))return;
     var key=x.key||('legacyidx_'+xi);
-    var tied=_myPropIssues.filter(function(pi){return pi.sourceInspectionId===insp.id&&pi.sourceIssueKey===key;})[0];
+    var tied=pool.filter(function(pi){return pi.sourceInspectionId===insp.id&&pi.sourceIssueKey===key;})[0];
     if(!tied){ if(!insp.resolved)open++; return; }
     var st=tied.status||'open';
     if(st!=='resolved'&&st!=='dismissed')open++;
@@ -1721,6 +1722,17 @@ function retryOpsMaintenanceEmail(inspId, btnEl) {
 
 // ── Dashboard ──
 var _allInspections = [];
+var _dashPropIssues = [];
+// 2026-12-21: read the property_issues tied to the loaded inspections (30 ids per
+// query, read-only) so the cards can count only issues still open.
+function loadDashPropIssues(){
+  var ids=_allInspections.filter(function(i){return (i.issuesFound||0)>0;}).map(function(i){return i.id;});
+  var chunks=[]; for(var k=0;k<ids.length;k+=30) chunks.push(ids.slice(k,k+30));
+  if(!chunks.length) return;
+  Promise.all(chunks.map(function(c){ return db.collection('property_issues').where('sourceInspectionId','in',c).get().then(function(snap){ return snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); }); }); }))
+    .then(function(parts){ _dashPropIssues=[].concat.apply([],parts); applyDashFilter(); })
+    .catch(function(){});
+}
 function loadDashboard() {
   if (!db) { showToast('Firebase not configured'); return; }
   showScreen('screenDashboard');
@@ -1735,7 +1747,9 @@ function loadDashboard() {
     var opts = '<option value="">All Inspectors</option>';
     _allInspections.forEach(function(i){ if(i.inspector && !seen[i.inspector]){ seen[i.inspector]=1; opts+='<option value="'+i.inspector+'">'+i.inspector+'</option>'; } });
     inspectorSel.innerHTML = opts;
+    _dashPropIssues = [];
     applyDashFilter();
+    loadDashPropIssues();
   }).catch(function(e){ document.getElementById('dashboardList').innerHTML='<div style="text-align:center;padding:40px;color:var(--red)">Error loading. Check Firebase config.</div>'; });
 }
 function applyDashFilter() {
@@ -1755,22 +1769,26 @@ function applyDashFilter() {
 function renderDashboard(inspections) {
   var el = document.getElementById('dashboardList');
   if (!inspections.length) { el.innerHTML='<div style="text-align:center;padding:40px;color:var(--dark-gray)">No inspections found</div>'; return; }
-  var totalIssues=inspections.reduce(function(s,i){return s+(i.issuesFound||0);},0);
+  var totalOpen=inspections.reduce(function(s,i){return s+myOpenIssueCount(i,_dashPropIssues);},0);
   var recent=inspections.filter(function(i){return (Date.now()-new Date(i.submittedAt))<7*24*60*60*1000;}).length;
   var html='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px">';
   html+='<div class="stat-card"><div class="stat-num" style="color:var(--navy)">'+inspections.length+'</div><div class="stat-label">Total</div></div>';
-  html+='<div class="stat-card"><div class="stat-num" style="color:var(--red)">'+totalIssues+'</div><div class="stat-label">Issues</div></div>';
+  html+='<div class="stat-card"><div class="stat-num" style="color:'+(totalOpen>0?'var(--red)':'var(--green)')+'">'+totalOpen+'</div><div class="stat-label">Open Issues</div></div>';
   html+='<div class="stat-card"><div class="stat-num" style="color:var(--green)">'+recent+'</div><div class="stat-label">This Week</div></div></div>';
   inspections.forEach(function(insp){
     var meta=FORM_META[insp.formType]||{icon:'📋',name:insp.formType||''};
-    var hasIssues=(insp.issuesFound||0)>0;
+    var nFound=insp.issuesFound||0;
+    var nOpen=myOpenIssueCount(insp,_dashPropIssues);
+    var hasIssues=nOpen>0;
+    var issWord=nFound+' issue'+(nFound!==1?'s':'');
+    var issHead=nFound===0?'All clear':(nOpen===0?issWord+' — Resolved':(nOpen<nFound?issWord+' ('+nOpen+' open)':issWord));
     var statusLabels={'ready':'✅ Ready','not-ready':'❌ Not Ready','conditional':'⚠️ Conditional','VOID':'🚫 VOID'};
     var statusLbl=statusLabels[insp.overallStatus]||'';
     html+='<div class="dash-card" style="border-left:4px solid '+(hasIssues?'var(--red)':'var(--green)')+'">';
     html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">';
     html+='<div style="flex:1"><div style="font-size:15px;font-weight:700;color:var(--navy)">'+esc(insp.property||'')+'</div>';
     html+='<div style="font-size:12px;color:var(--dark-gray);margin-top:2px">'+meta.icon+' '+esc(meta.name)+' &bull; '+esc(insp.inspector||'')+'</div></div>';
-    html+='<div style="text-align:right;flex-shrink:0;margin-left:8px"><div style="font-size:13px;font-weight:700;color:'+(hasIssues?'var(--red)':'var(--green)')+'">'+(hasIssues?insp.issuesFound+' issue'+(insp.issuesFound!==1?'s':''):'All clear')+'</div>';
+    html+='<div style="text-align:right;flex-shrink:0;margin-left:8px"><div style="font-size:13px;font-weight:700;color:'+(hasIssues?'var(--red)':'var(--green)')+'">'+issHead+'</div>';
     if(statusLbl) html+='<div style="font-size:11px;color:var(--dark-gray)">'+statusLbl+'</div>';
     html+='</div></div>';
     html+='<div style="font-size:11px;color:var(--dark-gray)">'+formatDate(insp.date)+(insp.startTime?' &bull; started '+insp.startTime.split(',').pop().trim():'');
