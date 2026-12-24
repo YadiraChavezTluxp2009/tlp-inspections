@@ -112,6 +112,34 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
 .prop-issue-status{display:inline-block;border-radius:20px;padding:3px 10px;font-size:10.5px;font-weight:700;flex-shrink:0;white-space:nowrap}
 .prop-issue-status.open{background:#FDECEA;color:#CC0000}
 .prop-issue-status.in_progress{background:#FFF3E0;color:#CC6600}
+.prop-issue-status.transferred{background:#E3F1F1;color:#1F6467}
+.prop-issue-status.resolved{background:#E8F5E9;color:var(--green)}
+.prop-issue-status.dismissed{background:#ECEFF1;color:#546E7A}
+/* Issue sheet (2026-12-24) */
+.iss-age{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--dark-gray);white-space:nowrap}
+.iss-age i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.iss-age.a-g i{background:#2E9E5B}.iss-age.a-y i{background:#E0B400}.iss-age.a-o i{background:#E07B00}.iss-age.a-r i{background:var(--red)}
+.iss-age.a-r{color:var(--red)}
+#issueSheetOv{z-index:900;justify-content:center}
+#issueSheet{max-width:480px;max-height:90vh;box-sizing:border-box}
+.iss-tags{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iss-orig{background:var(--gray);border-radius:8px;padding:9px 11px;font-size:13px;margin-top:8px;white-space:pre-wrap}
+.iss-h{display:block;font-size:11px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 6px}
+#issueSheet .update-item{border-left:3px solid var(--blue);padding:7px 10px;margin-bottom:7px;background:var(--gray);border-radius:0 8px 8px 0;font-size:12.5px}
+#issueSheet .update-item.iss-first{border-left-color:var(--mid-gray)}
+#issueSheet .u-date{font-size:11px;color:var(--dark-gray);margin-top:2px}
+.iss-ph{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.iss-ph img{width:58px;height:58px;border-radius:7px;object-fit:cover;border:1.5px solid var(--mid-gray);display:block}
+.iss-new{position:relative}
+.iss-new button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:none;background:var(--text);color:white;font-size:15px;line-height:1;cursor:pointer}
+.iss-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.iss-btn{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.5px solid var(--mid-gray);border-radius:10px;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer}
+.iss-sel{width:100%;border:1.5px solid var(--mid-gray);border-radius:10px;padding:11px;font-size:16px;background:white;color:var(--text)}
+.iss-note{font-size:12px;color:var(--dark-gray);margin:10px 0}
+.iss-link{display:block;box-sizing:border-box;text-align:center;text-decoration:none;color:var(--navy);margin-bottom:8px}
+.iss-open{background:white;border:1.5px solid var(--navy);color:var(--navy);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.iss-line{display:block;width:100%;background:none;border:none;text-align:left;padding:5px 0;font:inherit;font-size:12px;color:var(--text);cursor:pointer}
+.iss-line u{color:var(--blue)}
 /* Open issues inside the checklist (2026-12-09) */
 .ck-issue-flag{margin:6px 10px 8px;padding:8px 10px;background:#FFF3E0;border-left:3px solid var(--orange);border-radius:8px;font-size:12.5px;color:var(--text)}
 .ck-ref-row{background:#FFFBF4}
@@ -706,6 +734,7 @@ body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height
     <button class="modal-close" onclick="closeModal()">Close</button>
   </div>
 </div>
+<div class="modal-overlay" id="issueSheetOv" onclick="if(event.target===this)closeIssueSheet()"><div class="modal-sheet" id="issueSheet" role="dialog" aria-modal="true" aria-label="Issue"></div></div>
 <div class="toast" id="toast"></div>
 <div class="undo-bar" id="undoBar"><span id="undoBarText"></span><button type="button" id="undoBarBtn">Undo</button></div>
 <div class="confirm-ov" id="confirmOv"><div class="confirm-box" role="dialog" aria-modal="true"><h3 id="confirmTitle"></h3><p id="confirmMsg"></p><div class="row"><button type="button" id="confirmCancel" style="background:white;border:1.5px solid var(--mid-gray);color:var(--text)">Cancel</button><button type="button" id="confirmOk" style="background:#B00020;border:none;color:white">Delete</button></div></div></div>
@@ -1221,6 +1250,215 @@ function saveInspectionToFirebase(uploadResult, inspectionId) {
   if (inspectionId) sendOpsMaintenanceEmailIfNeeded(inspectionId, docData);
 }
 
+// ── ISSUE LIFECYCLE HELPERS (2026-12-24) ─────────────────────────────────────
+// This whole block is kept IDENTICAL in index.html and dashboard.html — edit both.
+// property_issues is the one record behind an issue in both apps. An issue is only
+// ever closed by a person (Resolved or Dismissed); nothing closes it because of age.
+// Status values: open, in_progress, transferred (= "Transferred to Supplies": still
+// unresolved, linked to a supply_requests record by supplyRequestId), resolved,
+// dismissed.
+// updates[] entries: {text, by, date (display text)} plus, from 2026-12-24,
+// byId, at (ISO time) and photos[] (Storage links).
+function issueIsClosed(x) { return !!x && (x.status === 'resolved' || x.status === 'dismissed'); }
+function newIssueUpdate(text, photos) {
+  var now = new Date();
+  var u = { text: text || '', by: (currentUser && currentUser.name) || '', byId: (currentUser && currentUser.id) || '',
+    date: now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), at: now.toISOString() };
+  if (photos && photos.length) u.photos = photos;
+  return u;
+}
+// Whole calendar days since the issue was first reported (reported today = 0).
+function issueDaysOpen(x) {
+  var d = new Date((x && x.reportedAt) || ''); if (isNaN(d.getTime())) return null;
+  var n = new Date();
+  return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000));
+}
+// 0–7 green, 8–14 yellow, 15–30 orange, 31+ red.
+function issueAgeBucket(days) { return days === null ? '' : days <= 7 ? 'g' : days <= 14 ? 'y' : days <= 30 ? 'o' : 'r'; }
+function issueAgeHtml(x) {
+  if (!x || issueIsClosed(x)) return '';
+  var n = issueDaysOpen(x); if (n === null) return '';
+  return '<span class="iss-age a-' + issueAgeBucket(n) + '" title="Open for ' + n + ' day' + (n !== 1 ? 's' : '') + '"><i></i>' + n + ' day' + (n !== 1 ? 's' : '') + '</span>';
+}
+// Everything that has happened to an issue, oldest first. Status changes and the
+// note typed with them are stored twice (statusHistory + updates), so the pair is
+// shown as one line.
+function issueTimeline(x) {
+  var names = { open: 'Open', in_progress: 'In Progress', transferred: 'Transferred to Supplies', resolved: 'Resolved', dismissed: 'Dismissed', historical: 'Historical' };
+  var rep = Date.parse(x.reportedAt || ''); if (isNaN(rep)) rep = 0;
+  var out = [], ups = (x.updates || []).slice(), used = {};
+  function day(t) { return new Date(t).toDateString(); }
+  (x.statusHistory || []).forEach(function(h) {
+    var t = Date.parse(h.date || ''); if (isNaN(t)) t = rep;
+    var note = h.note || '', photos = [];
+    for (var i = 0; i < ups.length; i++) {
+      var u = ups[i]; if (used[i] || (u.by || '') !== (h.by || '')) continue;
+      var ut = Date.parse(u.at || u.date || ''); if (isNaN(ut) || day(ut) !== day(t)) continue;
+      if ((note && u.text === note) || (h.to === 'resolved' && /\(resolved in the app during/.test(u.text || ''))) { used[i] = 1; note = u.text; photos = u.photos || []; break; }
+    }
+    out.push({ t: t, by: h.by || '', timed: true, status: (names[h.from] || h.from || '') + ' → ' + (names[h.to] || h.to || ''), text: note, photos: photos });
+  });
+  ups.forEach(function(u, i) {
+    if (used[i]) return;
+    var timed = !!u.at, t = Date.parse(u.at || u.date || '');
+    if (isNaN(t)) t = rep; else if (!timed) t = Math.max(t, rep);
+    out.push({ t: t, by: u.by || '', timed: timed, dateText: u.date || '', text: u.text || '', photos: u.photos || [] });
+  });
+  out.forEach(function(e, i) { e.i = i; });
+  out.sort(function(a, b) { return a.t - b.t || a.i - b.i; });
+  return out;
+}
+function issueTimelineWhen(e) {
+  if (!e.t) return e.dateText || '';
+  var d = new Date(e.t), s = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return e.timed ? s + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : (e.dateText || s);
+}
+// Latest activity after the original report: {t, by}, or null if there is none.
+function issueLastUpdate(x) {
+  var l = issueTimeline(x); return l.length ? l[l.length - 1] : null;
+}
+function issueTimelineHtml(x) {
+  var h = '<div class="update-item iss-first">Reported<div class="u-date">' + esc(x.reportedByName || '—') + ' &middot; ' + esc(issueTimelineWhen({ t: Date.parse(x.reportedAt || '') || 0, timed: true })) + '</div></div>';
+  issueTimeline(x).forEach(function(e) {
+    h += '<div class="update-item">' + (e.status ? '<b>' + esc(e.status) + '</b>' + (e.text ? '<br>' : '') : '') + esc(e.text || '');
+    var ph = (e.photos || []).filter(function(u) { return typeof u === 'string' && /^https?:/.test(u); });
+    if (ph.length) { h += '<div class="iss-ph">'; ph.forEach(function(u) { h += '<img src="' + esc(u).replace(/"/g, '&quot;') + '" loading="lazy" alt="Update photo" onclick="window.open(this.src,\'_blank\')">'; }); h += '</div>'; }
+    h += '<div class="u-date">' + esc(e.by || '') + ' &middot; ' + esc(issueTimelineWhen(e)) + '</div></div>';
+  });
+  return '<div class="updates-log">' + h + '</div>';
+}
+// ── end ISSUE LIFECYCLE HELPERS shared block ──
+var ISSUE_ST_LABELS = { open: 'Open', in_progress: 'In Progress', transferred: 'Transferred to Supplies', resolved: 'Resolved', dismissed: 'Dismissed' };
+// ── ISSUE SHEET: open one issue and add to it without resolving it (2026-12-24) ─
+// Opened from a checklist's open-issue flag, the home's open-issue list, My
+// Inspections and the app Dashboard. Shows the original report (never edited) and
+// the full history, and adds an update (note, photos, progress) to the same
+// property_issues record the Mothership uses.
+var _issueSheet = null; // { iss, photos:[dataUrl], pending:n, saving }
+function openIssueSheet(id) {
+  if (!db) { showToast('No connection — try again in a moment'); return; }
+  var ov = document.getElementById('issueSheetOv');
+  _issueSheet = { id: id, iss: null, photos: [], pending: 0, saving: false };
+  document.getElementById('issueSheet').innerHTML = '<div class="modal-handle"></div><div style="padding:30px;text-align:center;color:var(--dark-gray)">Loading&hellip;</div><button class="modal-close" onclick="closeIssueSheet()">Close</button>';
+  ov.classList.add('open');
+  // Read the saved record so the latest updates from the Mothership are showing.
+  db.collection('property_issues').doc(id).get().then(function(d) {
+    if (!_issueSheet || _issueSheet.id !== id) return;
+    if (!d.exists) { closeIssueSheet(true); showToast('That issue could not be found'); return; }
+    _issueSheet.iss = Object.assign({ id: d.id }, d.data());
+    renderIssueSheet();
+  }).catch(function() {
+    if (!_issueSheet || _issueSheet.id !== id) return;
+    closeIssueSheet(true); showToast('Could not load the issue — check your connection and try again', 5000);
+  });
+}
+function closeIssueSheet(force) {
+  if (_issueSheet && !force) {
+    if (_issueSheet.saving) return;
+    var n = document.getElementById('issNote');
+    if (((n && n.value.trim()) || _issueSheet.photos.length) && !confirm('Discard the update you started?')) return;
+  }
+  _issueSheet = null;
+  document.getElementById('issueSheetOv').classList.remove('open');
+}
+function renderIssueSheet() {
+  var x = _issueSheet.iss, st = x.status || 'open';
+  var h = '<div class="modal-handle"></div>';
+  h += '<div class="modal-title" style="margin-bottom:6px">' + esc(x.text || '(no description)') + '</div>';
+  h += '<div class="iss-tags"><span class="prop-issue-status ' + esc(st) + '">' + esc(ISSUE_ST_LABELS[st] || 'Open') + '</span>' + issueAgeHtml(x) + '</div>';
+  h += '<div class="ck-issue-meta">' + esc(x.property || '') + (x.section ? ' &middot; ' + esc(x.section) : '') + '<br>' + esc(((FORM_META[x.formType] || {}).name) || '') + '</div>';
+  if ((x.notes || '').trim()) h += '<div class="iss-orig">' + esc(x.notes) + '</div>';
+  var ph = (x.photos || []).filter(function(u) { return typeof u === 'string' && /^https?:/.test(u); });
+  if (ph.length) { h += '<div class="iss-ph">'; ph.forEach(function(u) { h += '<img src="' + esc(u).replace(/"/g, '&quot;') + '" alt="Original photo" onclick="window.open(this.src,\'_blank\')">'; }); h += '</div>'; }
+  h += '<div class="iss-h">History</div>' + issueTimelineHtml(x);
+  h += '<div class="iss-h">Add an update</div>';
+  h += '<textarea id="issNote" class="note-input" rows="3" placeholder="What&rsquo;s the latest? (e.g. part ordered, arriving Friday)"></textarea>';
+  h += '<div class="iss-ph" id="issPhotos"></div>';
+  h += '<div class="iss-row"><label class="iss-btn">&#128247; Take Photo<input type="file" accept="image/*" capture="environment" class="photo-file" onchange="addIssuePhoto(event)"></label>'
+     + '<label class="iss-btn">&#128444;&#65039; Upload Photo<input type="file" accept="image/*" multiple class="photo-file" id="issUpload" onchange="addIssuePhoto(event)"></label></div>';
+  if (st === 'open' || st === 'in_progress') h += '<label class="iss-h" for="issStatus">Progress</label><select id="issStatus" class="iss-sel"><option value="open"' + (st === 'open' ? ' selected' : '') + '>Open</option><option value="in_progress"' + (st === 'in_progress' ? ' selected' : '') + '>In Progress</option></select>';
+  h += '<div class="iss-note">Saving an update keeps the issue unresolved.</div>';
+  if (issueIsClosed(x)) h = h.replace('Saving an update keeps the issue unresolved.', 'This issue is closed. A note is added to its history without reopening it.');
+  h += '<button type="button" class="btn-primary" id="issSave" style="margin-bottom:8px" onclick="saveIssueSheet()">Save Update</button>';
+  h += '<a class="modal-close iss-link" href="dashboard.html?issue=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">Open in the Mothership &#8599;</a>';
+  h += '<button class="modal-close" onclick="closeIssueSheet()">Close</button>';
+  document.getElementById('issueSheet').innerHTML = h;
+  paintIssuePhotos();
+}
+function addIssuePhoto(ev) {
+  var sheet = _issueSheet; if (!sheet) return;
+  [].slice.call(ev.target.files || []).forEach(function(file) {
+    sheet.pending++;
+    var rd = new FileReader();
+    rd.onload = function(e) { compressPhotoDataUrl(e.target.result, function(url) { sheet.pending--; sheet.photos.push(url); if (_issueSheet === sheet) paintIssuePhotos(); }); };
+    rd.onerror = function() { sheet.pending--; showToast('⚠️ Photo could not be processed — please try again.', 5000); };
+    rd.readAsDataURL(file);
+  });
+  ev.target.value = '';
+}
+function paintIssuePhotos() {
+  var el = document.getElementById('issPhotos'); if (!el) return;
+  el.innerHTML = _issueSheet.photos.map(function(u, i) { return '<span class="iss-new"><img src="' + u + '" alt="New photo"><button type="button" aria-label="Remove photo" onclick="_issueSheet.photos.splice(' + i + ',1);paintIssuePhotos()">&times;</button></span>'; }).join('');
+}
+function saveIssueSheet() {
+  var sheet = _issueSheet; if (!sheet || !sheet.iss || sheet.saving) return;
+  var x = sheet.iss, prev = x.status || 'open';
+  var text = document.getElementById('issNote').value.trim();
+  var sel = document.getElementById('issStatus'), next = sel ? sel.value : prev;
+  if (sheet.pending) { showToast('Still adding your photo — try again in a second'); return; }
+  if (!text && !sheet.photos.length && next === prev) { showToast('Add a note, a photo or a progress change first'); return; }
+  if (navigator.onLine === false) { showToast('You&rsquo;re offline. Your update is still here — save it once you have signal.'.replace('&rsquo;', '’'), 5000); return; }
+  if (sheet.photos.length && !storage) { showToast('Photos can’t be uploaded right now — try again in a moment', 5000); return; }
+  sheet.saving = true;
+  var btn = document.getElementById('issSave'); btn.disabled = true; btn.textContent = 'Saving…';
+  // Photos already uploaded by an earlier try keep their link, so a retry never doubles them.
+  Promise.all(sheet.photos.map(function(src, i) {
+    if (!isEmbeddedPhoto(src)) return src;
+    var ref = storage.ref('inspections/' + (x.sourceInspectionId || 'issue_updates') + '/issue_' + x.id + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + (src.indexOf('image/png') >= 0 ? '.png' : '.jpg'));
+    return ref.putString(src, 'data_url').then(function() { return ref.getDownloadURL(); }).then(function(url) { sheet.photos[i] = url; return url; });
+  })).then(function(urls) {
+    var ref = db.collection('property_issues').doc(x.id), union = firebase.firestore.FieldValue.arrayUnion;
+    // Checked against the saved status, so a stale screen can't undo a manager's change.
+    return db.runTransaction(function(tx) {
+      return tx.get(ref).then(function(d) {
+        if (!d.exists) throw new Error('issue missing');
+        var cur = d.data().status || 'open', patch = {};
+        if (text || urls.length) patch.updates = union(newIssueUpdate(text || (urls.length === 1 ? 'Added a photo' : 'Added ' + urls.length + ' photos'), urls));
+        if (next !== prev && cur === prev) {
+          patch.status = next;
+          patch.statusHistory = union({ from: prev, to: next, by: (currentUser && currentUser.name) || '', date: new Date().toISOString(), note: text });
+        }
+        if (Object.keys(patch).length) tx.update(ref, patch);
+        return next !== prev && cur !== prev;
+      });
+    }).then(function(statusSkipped) {
+      return ref.get().then(function(d) { return { skipped: statusSkipped, iss: Object.assign({ id: d.id }, d.data()) }; });
+    });
+  }).then(function(r) {
+    sheet.saving = false; closeIssueSheet(true);
+    showToast(r.skipped ? 'Update saved. The status was already changed by someone else.' : 'Update saved', r.skipped ? 5000 : undefined);
+    refreshIssueEverywhere(r.iss);
+  }).catch(function(e) {
+    console.warn('[ISSUE-SHEET] save failed', e);
+    sheet.saving = false;
+    if (_issueSheet === sheet) { btn.disabled = false; btn.textContent = 'Save Update'; }
+    showToast('Could not save — your update is still here. Check your connection and try again.', 5000);
+  });
+}
+// Puts the saved record into whichever lists are loaded and redraws the open screen.
+function refreshIssueEverywhere(iss) {
+  [_myPropIssues, _dashPropIssues, _propIssuesCache.list || []].forEach(function(l) {
+    var i = l.findIndex(function(p) { return p.id === iss.id; });
+    if (i !== -1) l[i] = iss;
+  });
+  if (_propIssuesCache.list && issueIsClosed(iss)) _propIssuesCache.list = _propIssuesCache.list.filter(function(p) { return p.id !== iss.id; });
+  function on(id) { var s = document.getElementById(id); return s && s.classList.contains('active'); }
+  if (on('screenChecklist')) renderChecklistIssues();
+  if (on('screenMyInspections')) applyMyFilter();
+  if (on('screenDashboard')) applyDashFilter();
+  if (on('screenSetup') && state.selectedProp) loadOpenPropertyIssues(state.selectedProp.name);
+}
+
 // ── Follow-up issue tracking ──
 // Every flagged checklist Issue also gets its own standalone record in
 // `property_issues`, tied to the property (not just this one inspection), so it
@@ -1320,12 +1558,15 @@ function loadMyInspections() {
   setHeader('My Inspections','Your history',false);
   document.getElementById('bottomNav').style.display='none';
   document.getElementById('myInspectionsList').innerHTML='<div style="text-align:center;padding:40px;color:var(--dark-gray)">Loading...</div>';
-  Promise.all([
-    db.collection('inspections').where('inspectorId','==',currentUser.id).orderBy('submittedAt','desc').limit(100).get(),
-    db.collection('property_issues').where('reportedById','==',currentUser.id).limit(1000).get()
-  ]).then(function(results){
-    _myInspections = results[0].docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
-    _myPropIssues = results[1].docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
+  db.collection('inspections').where('inspectorId','==',currentUser.id).orderBy('submittedAt','desc').limit(100).get().then(function(snap){
+    _myInspections = snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
+    // 2026-12-24: read the issues tied to these inspections. This used to read 1000 of
+    // the person's issues in no particular order, so someone with more could miss some.
+    var ids=_myInspections.filter(function(i){return (i.issues||[]).length||(i.issuesFound||0)>0||i.formType==='spot_check';}).map(function(i){return i.id;}), chunks=[];
+    for(var k=0;k<ids.length;k+=30) chunks.push(ids.slice(k,k+30));
+    return Promise.all(chunks.map(function(c){ return db.collection('property_issues').where('sourceInspectionId','in',c).get().then(function(s){ return s.docs.map(function(d){ return Object.assign({id:d.id},d.data()); }); }); }));
+  }).then(function(parts){
+    _myPropIssues = [].concat.apply([],parts);
     applyMyFilter();
   }).catch(function(e){ document.getElementById('myInspectionsList').innerHTML='<div style="text-align:center;padding:40px;color:var(--red)">Error loading.</div>'; });
 }
@@ -1498,9 +1739,10 @@ function renderMyInspections(inspections) {
           html+='<select id="mysel-'+issSafeId+'" style="border:1.5px solid var(--mid-gray);border-radius:7px;padding:5px 8px;font-size:12px" onchange="stageMyIssueStatusChange(\''+issSafeId+'\',this.value)">'
             +'<option value="open"'+(tracked.status==='open'||!tracked.status?' selected':'')+'>Open</option>'
             +'<option value="in_progress"'+(tracked.status==='in_progress'?' selected':'')+'>In Progress</option>'
+            +(tracked.status==='transferred'?'<option value="transferred" selected>Transferred to Supplies</option>':'')
             +'<option value="resolved"'+(tracked.status==='resolved'?' selected':'')+'>Resolved</option>'
             +'<option value="dismissed"'+(tracked.status==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'
-            +'</select></div>';
+            +'</select><button type="button" class="iss-open" onclick="openIssueSheet(\''+tracked.id+'\')">View / Update</button>'+issueAgeHtml(tracked)+'</div>';
           html+='<div id="myconfirm-'+issSafeId+'" style="display:none;margin-top:6px;background:white;border:1.5px solid var(--mid-gray);border-radius:8px;padding:8px">';
           html+='<div style="font-size:11px;color:var(--dark-gray);margin-bottom:4px">Changing status to <strong id="myconfirm-label-'+issSafeId+'"></strong>. Optional note:</div>';
           html+='<input type="text" id="myconfirm-note-'+issSafeId+'" placeholder="Optional note&hellip;" style="width:100%;box-sizing:border-box;border:1.5px solid var(--mid-gray);border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:6px">';
@@ -1509,7 +1751,7 @@ function renderMyInspections(inspections) {
           var myUpdates = tracked.updates||[];
           if (myUpdates.length) {
             html+='<div style="margin-top:6px">';
-            myUpdates.forEach(function(u){ html+='<div style="font-size:11px;color:var(--text);background:white;border-radius:6px;padding:5px 7px;margin-top:4px">'+esc(u.text)+'<div style="font-size:10px;color:var(--dark-gray);margin-top:2px">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>'; });
+            myUpdates.forEach(function(u){ html+='<div style="font-size:11px;color:var(--text);background:white;border-radius:6px;padding:5px 7px;margin-top:4px">'+esc(u.text)+((u.photos&&u.photos.length)?' &#128247; '+u.photos.length:'')+'<div style="font-size:10px;color:var(--dark-gray);margin-top:2px">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>'; });
             html+='</div>';
           }
           html+='<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="myupdatenote-'+issSafeId+'" placeholder="Add an update&hellip;" style="flex:1;border:1.5px solid var(--mid-gray);border-radius:6px;padding:6px 8px;font-size:12px"><button onclick="addMyPropertyIssueUpdate(\''+tracked.id+'\',\''+issSafeId+'\')" style="background:none;border:1.5px solid var(--navy);color:var(--navy);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">+ Add</button></div>';
@@ -1587,7 +1829,7 @@ function renderMyInspections(inspections) {
 // keeps the Dashboard and this screen from ever disagreeing about an issue.
 function myIssueStatusHtml(tracked){
   if(!tracked) return '&#10067; No tracked record';
-  var labels={open:'&#128308; Open',in_progress:'&#128993; In Progress',resolved:'&#9989; Resolved',dismissed:'&#10060; Dismissed'};
+  var labels={open:'&#128308; Open',in_progress:'&#128993; In Progress',transferred:'&#128230; Transferred to Supplies',resolved:'&#9989; Resolved',dismissed:'&#10060; Dismissed'};
   return labels[tracked.status]||labels.open;
 }
 function stageMyIssueStatusChange(issSafeId,newStatus){
@@ -1595,7 +1837,7 @@ function stageMyIssueStatusChange(issSafeId,newStatus){
   var label=document.getElementById('myconfirm-label-'+issSafeId);
   if(!panel)return;
   panel.setAttribute('data-pending-status',newStatus);
-  var labelText={open:'Open',in_progress:'In Progress',resolved:'Resolved',dismissed:'Dismissed / Not an Issue'};
+  var labelText={open:'Open',in_progress:'In Progress',transferred:'Transferred to Supplies',resolved:'Resolved',dismissed:'Dismissed / Not an Issue'};
   if(label)label.textContent=labelText[newStatus]||newStatus;
   panel.style.display='block';
 }
@@ -1625,6 +1867,8 @@ function confirmMyIssueStatusChange(docId,issSafeId){
 //     stay accurate.
 function setMyPropertyIssueStatus(docId,newStatus,note){
   if(!db)return;
+  // Only the Mothership's Transfer to Supplies sets this, because it also creates the request.
+  if(newStatus==='transferred'){ applyMyFilter(); return; }
   var iss=_myPropIssues.find(function(x){return x.id===docId;});
   var prevStatus=iss?(iss.status||'open'):'open';
   var nowIso=new Date().toISOString();
@@ -1637,7 +1881,7 @@ function setMyPropertyIssueStatus(docId,newStatus,note){
   patch.statusHistory=firebase.firestore.FieldValue.arrayUnion(historyEntry);
   var noteEntry=null;
   if(note){
-    noteEntry={text:note,by:byName,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+    noteEntry=newIssueUpdate(note);
     patch.updates=firebase.firestore.FieldValue.arrayUnion(noteEntry);
   }
   db.collection('property_issues').doc(docId).update(patch).then(function(){
@@ -1659,8 +1903,7 @@ function addMyPropertyIssueUpdate(docId,issSafeId){
   var input=document.getElementById('myupdatenote-'+issSafeId);
   var text=(input&&input.value||'').trim();
   if(!text)return;
-  var now=new Date();
-  var entry={text:text,by:currentUser?currentUser.name:'',date:now.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+  var entry=newIssueUpdate(text);
   db.collection('property_issues').doc(docId).update({updates:firebase.firestore.FieldValue.arrayUnion(entry)}).then(function(){
     var iss=_myPropIssues.find(function(x){return x.id===docId;});
     if(iss){ if(!iss.updates)iss.updates=[]; iss.updates.push(entry); }
@@ -1797,8 +2040,14 @@ function renderDashboard(inspections) {
     html+='</div>';
     if(insp.issues&&insp.issues.length>0){
       html+='<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--mid-gray)">';
-      insp.issues.slice(0,3).forEach(function(is){ html+='<div style="font-size:12px;color:var(--text);margin-bottom:2px">&#8226; '+esc(is.text)+(is.notes?' — <em>'+esc(is.notes)+'</em>':'')+'</div>'; });
-      if(insp.issues.length>3) html+='<div style="font-size:11px;color:var(--dark-gray)">+'+(insp.issues.length-3)+' more</div>';
+      insp.issues.forEach(function(is,isIdx){
+        var tied=_dashPropIssues.find(function(p){return p.sourceInspectionId===insp.id&&p.sourceIssueKey===(is.key||('legacyidx_'+isIdx));});
+        var line='&#8226; '+esc(is.text||is.description||'')+(is.notes?' — <em>'+esc(is.notes)+'</em>':'');
+        var hide=isIdx>2?' style="display:none" data-more="1"':'';
+        html+=tied?'<button type="button" class="iss-line"'+hide+' onclick="openIssueSheet(\''+tied.id+'\')">'+line+' <u>'+esc(ISSUE_ST_LABELS[tied.status]||'Open')+'</u></button>'
+          :'<div class="iss-line"'+hide.replace('style="','style="cursor:default;')+'>'+line+'</div>';
+      });
+      if(insp.issues.length>3) html+='<button type="button" class="iss-line" onclick="var b=this.parentNode;[].forEach.call(b.querySelectorAll(\'[data-more]\'),function(e){e.style.display=\'\';});this.style.display=\'none\'"><u>Show '+(insp.issues.length-3)+' more</u></button>';
       html+='</div>';
     }
     if(insp.photoUrls&&insp.photoUrls.length>0){
@@ -3662,17 +3911,17 @@ function loadOpenPropertyIssues(propertyName) {
     if (!open.length) return;
     if (inlineIssueForm(state.formType)) {
       box.innerHTML = '<div class="prop-open-issues-hdr" style="margin-bottom:0">&#9888;&#65039; ' + open.length + ' open follow-up issue' + (open.length !== 1 ? 's' : '') + ' at this home</div>'
-        + '<div style="font-size:11.5px;color:#8a4b00;margin-top:3px">You&rsquo;ll see ' + (open.length !== 1 ? 'each one' : 'it') + ' in the checklist next to the matching item, with a button to mark it resolved.</div>';
+        + '<div style="font-size:11.5px;color:#8a4b00;margin-top:3px">You&rsquo;ll see ' + (open.length !== 1 ? 'each one' : 'it') + ' in the checklist next to the matching item, with buttons to add an update or mark it resolved.</div>';
       box.style.display = 'block';
       return;
     }
     var html = '<div class="prop-open-issues-hdr">&#9888;&#65039; ' + open.length + ' open follow-up issue' + (open.length !== 1 ? 's' : '') + ' at this property</div>';
     open.forEach(function(iss) {
-      var stLabel = iss.status === 'in_progress' ? 'In Progress' : 'Open';
-      html += '<div class="prop-issue-row"><div class="prop-issue-txt"><span class="prop-issue-sec">' + esc(iss.section || '') + '</span>' + esc(iss.text || '') + '</div>' +
+      var stLabel = ISSUE_ST_LABELS[iss.status] || 'Open';
+      html += '<div class="prop-issue-row" role="button" tabindex="0" style="cursor:pointer" onclick="openIssueSheet(\'' + esc(iss.id) + '\')" onkeydown="if(event.key===\'Enter\')this.click()"><div class="prop-issue-txt"><span class="prop-issue-sec">' + esc(iss.section || '') + '</span>' + esc(iss.text || '') + '</div>' +
         '<span class="prop-issue-status ' + esc(iss.status || 'open') + '">' + esc(stLabel) + '</span></div>';
     });
-    html += '<div style="font-size:11px;color:#8a4b00;margin-top:6px;font-style:italic">Mark these resolved from any checklist for this home, or from the Mothership&rsquo;s Open Issues tab.</div>';
+    html += '<div style="font-size:11px;color:#8a4b00;margin-top:6px;font-style:italic">Tap an issue to add an update. Mark these resolved from any checklist for this home, or from the Mothership&rsquo;s Open Issues tab.</div>';
     box.innerHTML = html;
     box.style.display = 'block';
   }).catch(function(e) { console.warn('[PROPERTY-ISSUE] failed to load open issues for property', propertyName, e); });
@@ -3704,7 +3953,7 @@ function issueFlaggedLine(iss) {
   return 'Flagged' + (when ? ' ' + when : '') + (iss.reportedByName ? ' by ' + iss.reportedByName : '') + (src ? ' &middot; ' + esc(src) : '');
 }
 function issueFlagHtml(iss, showWhere) {
-  var st = iss.status === 'in_progress' ? 'In Progress' : 'Open';
+  var st = ISSUE_ST_LABELS[iss.status] || 'Open';
   var h = '<div class="ck-issue-top"><span class="ck-issue-lbl">&#9888;&#65039; Open issue</span>'
         + '<span class="prop-issue-status ' + esc(iss.status || 'open') + '">' + st + '</span></div>';
   if (showWhere) h += '<div class="ck-issue-where"><span class="prop-issue-sec">' + esc(iss.section || '') + '</span>' + esc(iss.text || '') + '</div>';
@@ -3716,8 +3965,8 @@ function issueFlagHtml(iss, showWhere) {
     iss.photos.slice(0, 4).forEach(function(url){ if (typeof url === 'string' && /^https?:/.test(url)) h += '<img src="' + esc(url) + '" alt="" onclick="window.open(this.src,\'_blank\')">'; });
     h += '</div>';
   }
-  h += '<div class="ck-issue-meta">' + issueFlaggedLine(iss) + '</div>';
-  h += '<div class="ck-issue-actions"><button type="button" class="ck-issue-resolve" onclick="stageResolveCkIssue(\'' + esc(iss.id) + '\')">&#9989; Mark Resolved</button></div>';
+  h += '<div class="ck-issue-meta">' + issueFlaggedLine(iss) + ' &nbsp;' + issueAgeHtml(iss) + '</div>';
+  h += '<div class="ck-issue-actions"><button type="button" class="iss-open" style="margin-right:8px" onclick="openIssueSheet(\'' + esc(iss.id) + '\')">View / Update</button><button type="button" class="ck-issue-resolve" onclick="stageResolveCkIssue(\'' + esc(iss.id) + '\')">&#9989; Mark Resolved</button></div>';
   h += '<div class="ck-issue-confirm" id="ckissc-' + esc(iss.id) + '" style="display:none">'
      + '<div style="font-size:11.5px;color:var(--dark-gray);margin-bottom:4px">Confirm this is fixed. Optional note (e.g. &ldquo;new hangers in place&rdquo;):</div>'
      + '<input type="text" id="ckissn-' + esc(iss.id) + '" placeholder="Optional note&hellip;">'
@@ -3868,7 +4117,7 @@ function confirmResolveCkIssue(id, btn) {
   var patch = { status: 'resolved', resolvedAt: nowIso, resolvedBy: byName, dismissedAt: null, dismissedBy: null, dismissalNote: '',
     statusHistory: firebase.firestore.FieldValue.arrayUnion(hist) };
   var formName = ((FORM_META[state.formType] || {}).name) || 'checklist';
-  var noteEntry = { text: (note ? note + ' ' : '') + '(resolved in the app during a ' + formName + ')', by: byName, date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) };
+  var noteEntry = newIssueUpdate((note ? note + ' ' : '') + '(resolved in the app during a ' + formName + ')');
   patch.updates = firebase.firestore.FieldValue.arrayUnion(noteEntry);
   db.collection('property_issues').doc(id).update(patch).then(function(){
     iss.status = 'resolved';
@@ -6606,7 +6855,7 @@ function buildReadyEmail(d, tracked) {
   if (!list.length) {
     body += '\nNo issues found. All checked items passed.\n';
   } else {
-    var labels = { open: 'Open', in_progress: 'In Progress', resolved: 'Resolved', dismissed: 'Dismissed / Not an Issue' };
+    var labels = { open: 'Open', in_progress: 'In Progress', transferred: 'Transferred to Supplies', resolved: 'Resolved', dismissed: 'Dismissed / Not an Issue' };
     var bySec = {}, order = [];
     list.forEach(function(it) {
       var sec = it.section || 'Other';

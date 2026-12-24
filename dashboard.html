@@ -132,6 +132,34 @@ tr:hover td{background:#fafbfe}
 .status-confirm-panel .sc-btns button{border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .status-confirm-panel .sc-confirm{background:var(--navy);color:white}
 .status-confirm-panel .sc-cancel{background:var(--mid-gray);color:var(--text)}
+.iss-age{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--dark-gray);white-space:nowrap}
+.iss-age i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.iss-age.a-g i{background:#2E9E5B}.iss-age.a-y i{background:#E0B400}.iss-age.a-o i{background:#E07B00}.iss-age.a-r i{background:var(--red)}
+.iss-age.a-r{color:var(--red)}
+.b-transferred{background:#E3F1F1;color:#1F6467}
+.c-st .b-transferred{display:inline-block;white-space:normal;line-height:1.25;text-align:center}
+.oi-x-facts .iss-age{display:inline-flex;font-size:12.5px;font-weight:700;text-transform:none;letter-spacing:0}
+.oi-row.st-transferred td:first-child{box-shadow:inset 3px 0 0 #3A8F93}
+.iss-ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.iss-ph img{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1.5px solid var(--mid-gray);cursor:zoom-in}
+.update-item.iss-first{border-left-color:var(--mid-gray)}
+.iss-supply{margin:8px 0;font-size:12.5px}
+.iss-supply.linked{background:white;border:1.5px solid var(--mid-gray);border-radius:8px;padding:9px 11px;display:grid;gap:6px}
+.iss-hint{font-size:12px;color:var(--dark-gray);line-height:1.4}
+.iss-warn{background:var(--orange-light);border-radius:8px;padding:8px 11px;font-size:12px;margin-bottom:10px;line-height:1.4}
+.iss-old{padding:6px 14px 12px;max-height:420px;overflow-y:auto;border-bottom:1px solid var(--mid-gray)}
+.stats-row-7{grid-template-columns:repeat(7,1fr)}
+.stats-row-7 .stat-card{padding:7px 9px;gap:6px}
+.stats-row-7 .stat-lbl{white-space:normal}
+@media (max-width:1100px){.stats-row-7{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:700px){.stats-row-7{grid-template-columns:repeat(2,1fr)}}
+.tr-f{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--dark-gray);margin-bottom:11px}
+.tr-f input,.tr-f select,.tr-f textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1.5px solid var(--mid-gray);border-radius:8px;padding:8px 10px;font:400 13px inherit;font-family:inherit;color:var(--text);text-transform:none;letter-spacing:0;background:white}
+.tr-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tr-ph{display:flex;gap:10px;flex-wrap:wrap}
+.tr-ph label{position:relative;cursor:pointer}
+.tr-ph img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1.5px solid var(--mid-gray);display:block}
+.tr-ph input{position:absolute;top:4px;left:4px}
 .view-in-openissues-btn{background:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;margin-left:8px}
 /* INSPECTION LOG — expandable issue details */
 .details-btn{display:inline-flex;align-items:center;gap:4px;background:var(--red-light);border:1.5px solid #F5B7B1;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--red);cursor:pointer}
@@ -1127,26 +1155,32 @@ table.mn-tasks th{position:static}
     <!-- OPEN ISSUES (follow-up items flagged during a checklist — persist per-property, independent of that
          inspection's own Ready/Not Ready status, until someone resolves them) -->
     <div class="tab-panel" id="tab-openissues">
-      <div class="stats-row stats-row-compact stats-row-5">
+      <div class="stats-row stats-row-compact stats-row-7">
         <div class="stat-card"><div class="stat-num" id="oi-total">—</div><div class="stat-lbl">Total Tracked</div></div>
         <div class="stat-card red"><div class="stat-num" id="oi-open">—</div><div class="stat-lbl">Open</div></div>
         <div class="stat-card orange"><div class="stat-num" id="oi-progress">—</div><div class="stat-lbl">In Progress</div></div>
+        <div class="stat-card"><div class="stat-num" id="oi-transferred">—</div><div class="stat-lbl">In Supplies</div></div>
         <div class="stat-card navy"><div class="stat-num" id="oi-resolved">—</div><div class="stat-lbl">Resolved</div></div>
         <div class="stat-card"><div class="stat-num" id="oi-dismissed">—</div><div class="stat-lbl">Dismissed</div></div>
+        <div class="stat-card red" role="button" tabindex="0" style="cursor:pointer" title="Show only unresolved issues open more than 30 days" onclick="oiShowOver30()" onkeydown="if(event.key==='Enter')oiShowOver30()"><div class="stat-num" id="oi-over30">—</div><div class="stat-lbl">Open Over 30 Days</div></div>
       </div>
       <div class="card">
         <div class="card-hdr">
-          <div><div class="card-title">🛠️ Open Issues</div><div class="card-sub">Every follow-up issue from every inspection type — QC, Spot Check, Check-In, Check-Out, Check-out/Check-in — tracked on its property until it's individually resolved or dismissed. Staff can also mark an issue resolved from the app (inside a checklist for that home, or from My Inspections) — it updates the same record shown here. Seasonal (Spring/Fall) issues are tracked in the Seasonal Inspections tab instead, and supply needs in the Supply Inventory tab — neither duplicates here.</div></div>
+          <div><div class="card-title">🛠️ Open Issues</div><div class="card-sub">Every follow-up issue from every inspection type — QC, Spot Check, Check-In, Check-Out, Check-out/Check-in — tracked on its property until someone resolves or dismisses it, however long that takes. Staff can also mark an issue resolved from the app (inside a checklist for that home, or from My Inspections) — it updates the same record shown here. Seasonal (Spring/Fall) issues are tracked in the Seasonal Inspections tab instead, and supply needs in the Supply Inventory tab — neither duplicates here.</div></div>
           <div class="spacer"></div>
           <div class="filters">
             <select id="oi-manager" onchange="renderOpenIssues()"><option value="">All Operations Contacts</option></select>
-            <select id="oi-status" onchange="renderOpenIssues()"><option value="">All Statuses</option><option value="open">Open</option><option value="in_progress">In Progress</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select>
+            <select id="oi-status" onchange="renderOpenIssues()"><option value="">All Statuses</option><option value="unresolved">All Unresolved</option><option value="open">Open</option><option value="in_progress">In Progress</option><option value="transferred">Transferred to Supplies</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select>
             <select id="oi-source" onchange="renderOpenIssues()"><option value="">All Sources</option><option value="qc_check">QC</option><option value="spot_check">Spot Check</option><option value="checkin_summer">Check-In (Summer)</option><option value="checkin_winter">Check-In (Winter)</option><option value="checkout_summer">Check-Out (Summer)</option><option value="checkout_winter">Check-Out (Winter)</option><option value="b2b_summer">Check-out/Check-in – Summer</option><option value="b2b_winter">Check-out/Check-in – Winter</option></select>
             <select id="oi-prop" onchange="renderOpenIssues()"><option value="">All Properties</option></select>
+            <select id="oi-age" onchange="renderOpenIssues()"><option value="">Any Age</option><option value="g">0–7 days open</option><option value="y">8–14 days open</option><option value="o">15–30 days open</option><option value="r">31+ days open</option></select>
+            <select id="oi-sort" onchange="renderOpenIssues()" aria-label="Sort"><option value="newest">Sort: Newest</option><option value="oldest">Sort: Oldest</option><option value="stale">Sort: Least Recently Updated</option></select>
             <input id="oi-search" oninput="renderOpenIssues()" placeholder="🔍 Property or issue…" style="width:220px">
             <button class="view-in-openissues-btn" onclick="backfillSpotCheckPropertyIssues()" title="Create tracked Open Issues records for any older Spot Checks submitted before this bridge existed. Safe to click more than once — never creates duplicates.">⟳ Backfill Spot Checks</button>
+            <button class="view-in-openissues-btn" onclick="loadOldReview()" title="Issues reported before individual tracking existed. Their real status isn't known, so each one waits for a person to decide.">Review older items</button>
           </div>
         </div>
+        <div id="oi-old"></div>
         <div class="tbl-wrap"><div id="openIssuesTable"><div class="loading">Loading…</div></div></div>
       </div>
     </div>
@@ -1164,11 +1198,11 @@ table.mn-tasks th{position:static}
       </div>
       <div class="card">
         <div class="card-hdr">
-          <div><div class="card-title">📦 Supply Inventory</div><div class="card-sub">Every supply restocking request — reported standalone or through a Check-Out inspection — tracked per property until it's Purchased or Dismissed. Dismissed requests stay in history below but are excluded from the active counts above.</div></div>
+          <div><div class="card-title">📦 Supply Inventory</div><div class="card-sub">Every supply restocking request — reported standalone, through an inspection, or transferred from an open issue — tracked per property until it's Purchased or Dismissed. Dismissed requests stay in history below but are excluded from the active counts above.</div></div>
           <div class="spacer"></div>
           <div class="filters">
             <select id="sup-status" onchange="renderSupplyReqs()"><option value="">All Statuses</option><option value="Needs Shopping">Needs Shopping</option><option value="Purchased">Purchased</option><option value="Dismissed">Dismissed</option></select>
-            <select id="sup-source" onchange="renderSupplyReqs()"><option value="">All Sources</option><option value="Supply Inventory">Supply Inventory</option><option value="Check-Out">Check-Out</option></select>
+            <select id="sup-source" onchange="renderSupplyReqs()"><option value="">All Sources</option><option value="Supply Inventory">Supply Inventory</option><option value="Check-Out">Check-Out</option><option value="Open Issue">Open Issue</option></select>
             <select id="sup-prop" onchange="renderSupplyReqs()"><option value="">All Properties</option></select>
             <select id="sup-mgr" onchange="renderSupplyReqs()"><option value="">All Operations Contacts</option></select>
             <select id="sup-insp" onchange="renderSupplyReqs()"><option value="">All Inspectors</option></select>
@@ -1213,6 +1247,14 @@ table.mn-tasks th{position:static}
       <div class="train-modal-label">Training History</div>
       <div id="trainModalHistory"></div>
     </div>
+  </div>
+</div>
+<!-- TRANSFER ISSUE TO SUPPLIES -->
+<div class="train-modal-overlay" id="transferOverlay" onclick="if(event.target===this)closeTransfer()">
+  <div class="train-modal-box" role="dialog" aria-modal="true" aria-labelledby="transferTitle">
+    <div class="train-modal-hdr"><div class="train-modal-title" id="transferTitle">Transfer to Supplies</div><button class="train-modal-close" onclick="closeTransfer()" title="Close">&#10005;</button></div>
+    <div class="train-modal-body" id="transferBody"></div>
+    <div class="status-confirm-panel" style="display:flex;margin:0;border-radius:0"><div class="sc-btns"><button class="sc-confirm" id="transferSave" onclick="saveTransfer()">Transfer to Supplies</button><button class="sc-cancel" onclick="closeTransfer()">Cancel</button></div></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -1652,12 +1694,14 @@ function loadData(){
   var pTrain=db.collection('trainings').get().then(function(snap){
     var t={}; snap.docs.forEach(function(d){t[d.id]=d.data();}); _trainings=t;
   });
-  var pIssues=db.collection('property_issues').orderBy('reportedAt','desc').limit(1000).get().then(function(snap){
-    _propIssues = snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
-  });
-  var pSupply=db.collection('supply_requests').orderBy('submittedAt','desc').limit(1000).get().then(function(snap){
-    _supplyReqs = snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
-  });
+  var pIssues=Promise.all([
+    db.collection('property_issues').orderBy('reportedAt','desc').limit(1000).get(),
+    db.collection('property_issues').where('status','in',ISSUE_UNRESOLVED).get()
+  ]).then(function(s){ _propIssues=mergeById(s.map(snapRows)); });
+  var pSupply=Promise.all([
+    db.collection('supply_requests').orderBy('submittedAt','desc').limit(1000).get(),
+    db.collection('supply_requests').where('status','==','Needs Shopping').get()
+  ]).then(function(s){ _supplyReqs=mergeById(s.map(snapRows)); });
   // Note: each promise above is allowed to reject on its own (no per-query .catch here) —
   // that's intentional. A failed collection must fail the whole Promise.all so
   // refreshDashboardData() can show a real error and skip updating "Last synced",
@@ -1669,7 +1713,10 @@ function loadData(){
   // seasonal list load in the background; the views that need them show
   // "Loading…" until then and are re-drawn when they land.
   return Promise.all([pInsp,pTrain,pIssues,pSupply]).then(function(){
+    _seasonIssueCache={}; _seasonIssueLoaded={};
     renderAll();
+    ensureLoggedIssueRecords();
+    openDeepLinkedIssue();
     renderTraining();
     // Start the heavy background reads only once the main pages are on screen,
     // so they don't compete with the core lists for bandwidth and parsing time.
@@ -2156,9 +2203,383 @@ function normalizePhotoUrls(raw, ctx){
 // Issues tab (setPropertyIssueStatus()) — everywhere else just displays it
 // read-only, using these helpers, so the same status/history is never edited
 // from two different UI surfaces. ──
+// ── ISSUE LIFECYCLE HELPERS (2026-12-24) ─────────────────────────────────────
+// This whole block is kept IDENTICAL in index.html and dashboard.html — edit both.
+// property_issues is the one record behind an issue in both apps. An issue is only
+// ever closed by a person (Resolved or Dismissed); nothing closes it because of age.
+// Status values: open, in_progress, transferred (= "Transferred to Supplies": still
+// unresolved, linked to a supply_requests record by supplyRequestId), resolved,
+// dismissed.
+// updates[] entries: {text, by, date (display text)} plus, from 2026-12-24,
+// byId, at (ISO time) and photos[] (Storage links).
+function issueIsClosed(x) { return !!x && (x.status === 'resolved' || x.status === 'dismissed'); }
+function newIssueUpdate(text, photos) {
+  var now = new Date();
+  var u = { text: text || '', by: (currentUser && currentUser.name) || '', byId: (currentUser && currentUser.id) || '',
+    date: now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), at: now.toISOString() };
+  if (photos && photos.length) u.photos = photos;
+  return u;
+}
+// Whole calendar days since the issue was first reported (reported today = 0).
+function issueDaysOpen(x) {
+  var d = new Date((x && x.reportedAt) || ''); if (isNaN(d.getTime())) return null;
+  var n = new Date();
+  return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000));
+}
+// 0–7 green, 8–14 yellow, 15–30 orange, 31+ red.
+function issueAgeBucket(days) { return days === null ? '' : days <= 7 ? 'g' : days <= 14 ? 'y' : days <= 30 ? 'o' : 'r'; }
+function issueAgeHtml(x) {
+  if (!x || issueIsClosed(x)) return '';
+  var n = issueDaysOpen(x); if (n === null) return '';
+  return '<span class="iss-age a-' + issueAgeBucket(n) + '" title="Open for ' + n + ' day' + (n !== 1 ? 's' : '') + '"><i></i>' + n + ' day' + (n !== 1 ? 's' : '') + '</span>';
+}
+// Everything that has happened to an issue, oldest first. Status changes and the
+// note typed with them are stored twice (statusHistory + updates), so the pair is
+// shown as one line.
+function issueTimeline(x) {
+  var names = { open: 'Open', in_progress: 'In Progress', transferred: 'Transferred to Supplies', resolved: 'Resolved', dismissed: 'Dismissed', historical: 'Historical' };
+  var rep = Date.parse(x.reportedAt || ''); if (isNaN(rep)) rep = 0;
+  var out = [], ups = (x.updates || []).slice(), used = {};
+  function day(t) { return new Date(t).toDateString(); }
+  (x.statusHistory || []).forEach(function(h) {
+    var t = Date.parse(h.date || ''); if (isNaN(t)) t = rep;
+    var note = h.note || '', photos = [];
+    for (var i = 0; i < ups.length; i++) {
+      var u = ups[i]; if (used[i] || (u.by || '') !== (h.by || '')) continue;
+      var ut = Date.parse(u.at || u.date || ''); if (isNaN(ut) || day(ut) !== day(t)) continue;
+      if ((note && u.text === note) || (h.to === 'resolved' && /\(resolved in the app during/.test(u.text || ''))) { used[i] = 1; note = u.text; photos = u.photos || []; break; }
+    }
+    out.push({ t: t, by: h.by || '', timed: true, status: (names[h.from] || h.from || '') + ' → ' + (names[h.to] || h.to || ''), text: note, photos: photos });
+  });
+  ups.forEach(function(u, i) {
+    if (used[i]) return;
+    var timed = !!u.at, t = Date.parse(u.at || u.date || '');
+    if (isNaN(t)) t = rep; else if (!timed) t = Math.max(t, rep);
+    out.push({ t: t, by: u.by || '', timed: timed, dateText: u.date || '', text: u.text || '', photos: u.photos || [] });
+  });
+  out.forEach(function(e, i) { e.i = i; });
+  out.sort(function(a, b) { return a.t - b.t || a.i - b.i; });
+  return out;
+}
+function issueTimelineWhen(e) {
+  if (!e.t) return e.dateText || '';
+  var d = new Date(e.t), s = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return e.timed ? s + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : (e.dateText || s);
+}
+// Latest activity after the original report: {t, by}, or null if there is none.
+function issueLastUpdate(x) {
+  var l = issueTimeline(x); return l.length ? l[l.length - 1] : null;
+}
+function issueTimelineHtml(x) {
+  var h = '<div class="update-item iss-first">Reported<div class="u-date">' + esc(x.reportedByName || '—') + ' &middot; ' + esc(issueTimelineWhen({ t: Date.parse(x.reportedAt || '') || 0, timed: true })) + '</div></div>';
+  issueTimeline(x).forEach(function(e) {
+    h += '<div class="update-item">' + (e.status ? '<b>' + esc(e.status) + '</b>' + (e.text ? '<br>' : '') : '') + esc(e.text || '');
+    var ph = (e.photos || []).filter(function(u) { return typeof u === 'string' && /^https?:/.test(u); });
+    if (ph.length) { h += '<div class="iss-ph">'; ph.forEach(function(u) { h += '<img src="' + esc(u).replace(/"/g, '&quot;') + '" loading="lazy" alt="Update photo" onclick="window.open(this.src,\'_blank\')">'; }); h += '</div>'; }
+    h += '<div class="u-date">' + esc(e.by || '') + ' &middot; ' + esc(issueTimelineWhen(e)) + '</div></div>';
+  });
+  return '<div class="updates-log">' + h + '</div>';
+}
+// ── end ISSUE LIFECYCLE HELPERS shared block ──
+// ── ISSUE LOADING: every unresolved issue, whatever its age (2026-12-24) ─────
+// The issue list used to hold only the newest 1000 records — roughly a month's
+// worth. Anything older dropped out of Open Issues, and inspection details showed
+// it as "Historical" even though nobody had closed it. Now all unresolved issues
+// are always loaded, plus the newest 1000 of any status. Same for supply requests
+// that still need shopping.
+var ISSUE_UNRESOLVED=['open','in_progress','transferred'];
+function snapRows(snap){return snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});}
+function mergeById(lists){
+  var seen={},out=[];
+  lists.forEach(function(l){l.forEach(function(r){if(!seen[r.id]){seen[r.id]=1;out.push(r);}});});
+  return out;
+}
+function putPropIssue(r){
+  var i=_propIssues.findIndex(function(p){return p.id===r.id;});
+  if(i===-1)_propIssues.push(r); else Object.assign(_propIssues[i],r);
+  return _propIssues.find(function(p){return p.id===r.id;});
+}
+// Older CLOSED issues aren't in that list, so read the records behind any listed
+// inspection that has an issue without one. Until they're in, those show
+// "Checking…" rather than guessing.
+function ensureLoggedIssueRecords(){
+  var ids=_insp.filter(function(i){
+    return !_seasonIssueLoaded[i.id]&&(i.issues||[]).some(function(x,xi){return !isSupplyIssueItem(x)&&!findTiedIssue(i.id,x.key||('legacyidx_'+xi));});
+  }).map(function(i){return i.id;});
+  if(!ids.length) return Promise.resolve();
+  return loadIssueRecordsFor(ids).then(function(){
+    ['renderInspLog','renderQCLog','renderSeasonal','renderMyHouses'].forEach(function(f){try{window[f]();}catch(e){console.error('[ISSUES] '+f,e);}});
+  }).catch(function(e){console.warn('[ISSUES] older records not loaded',e);});
+}
+function loadIssueRecordsFor(ids){
+  var chunks=[]; for(var k=0;k<ids.length;k+=30) chunks.push(ids.slice(k,k+30));
+  return Promise.all(chunks.map(function(c){return db.collection('property_issues').where('sourceInspectionId','in',c).get().then(function(snap){
+    snapRows(snap).forEach(function(r){_seasonIssueCache[r.sourceInspectionId+'|'+r.sourceIssueKey]=r;});
+    c.forEach(function(id){_seasonIssueLoaded[id]=true;});
+  });}));
+}
+// ── ITEMS THAT NEVER HAD A TRACKED RECORD ────────────────────────────────────
+// Issues reported before individual tracking existed have no status at all, so
+// there's no way to tell "fixed" from "forgotten". They are never reopened
+// automatically: each shows "Needs review" until someone picks one of these.
+function untrackedReviewHtml(insp,key){
+  if(!_seasonIssueLoaded[insp.id]) return '<div style="font-size:12px;color:var(--dark-gray)">Checking this item&rsquo;s status&hellip;</div>';
+  if(insp.resolved) return '<div style="font-size:12px;color:var(--dark-gray)">Closed when the whole inspection was marked resolved, before individual issue tracking existed.</div>';
+  return '<div style="font-size:12px;color:var(--dark-gray);margin-bottom:6px">Reported before individual issue tracking existed, so its real status isn\'t known.</div>'+
+    '<button type="button" class="view-in-openissues-btn" style="margin-left:0" onclick="trackOldIssue(\''+esc(insp.id)+'\',\''+esc(key)+'\',\'open\',this)">Still needed: reopen</button>'+
+    '<button type="button" class="view-in-openissues-btn" onclick="trackOldIssue(\''+esc(insp.id)+'\',\''+esc(key)+'\',\'dismissed\',this)">Done or not needed: keep closed</button>';
+}
+var _oldReview=null; // inspections shown in the "Review older items" list
+function anyInspById(id){
+  return [_insp,_seasonalAll||[],_oldReview||[]].reduce(function(hit,l){return hit||l.find(function(i){return i.id===id;});},null);
+}
+function trackOldIssue(inspId,key,status,btn){
+  var insp=anyInspById(inspId); if(!insp) return;
+  var idx=(insp.issues||[]).findIndex(function(x,xi){return (x.key||('legacyidx_'+xi))===key;});
+  if(idx===-1) return;
+  var x=insp.issues[idx], by=currentUser?currentUser.name:'', now=new Date().toISOString();
+  if(btn)btn.disabled=true;
+  var note=status==='open'?'Older item reviewed and reopened':'Older item reviewed: done or not needed';
+  var rec={property:insp.property||'',address:insp.address||'',formType:insp.formType||'',
+    section:x.section||x.category||'',text:x.text||x.description||'',notes:x.notes||'',photos:x.photos||[],
+    status:status,sourceInspectionId:insp.id,sourceIssueKey:key,
+    reportedByName:insp.inspector||'',reportedById:insp.inspectorId||'',reportedAt:insp.submittedAt||now,
+    updates:[],statusHistory:[{from:'historical',to:status,by:by,date:now,note:note}],
+    resolvedAt:null,resolvedBy:null,
+    dismissedAt:status==='dismissed'?now:null,dismissedBy:status==='dismissed'?by:null,dismissalNote:status==='dismissed'?note:'',
+    restoredFromHistory:true};
+  // The fixed id means two people reviewing the same item can't create two records.
+  var ref=db.collection('property_issues').doc('old_'+insp.id+'_'+key.replace(/[^a-zA-Z0-9_-]/g,'_'));
+  db.collection('property_issues').where('sourceInspectionId','==',insp.id).get().then(function(snap){
+    var hit=snapRows(snap).find(function(r){return r.sourceIssueKey===key;});
+    if(hit) return hit;
+    return db.runTransaction(function(tx){return tx.get(ref).then(function(d){
+      if(d.exists) return Object.assign({id:ref.id},d.data());
+      tx.set(ref,rec); return Object.assign({id:ref.id},rec);
+    });});
+  }).then(function(r){
+    putPropIssue(r);
+    showToast(r.status==='open'?'Reopened: now in the open issue list':'Saved as closed');
+    syncInspectionResolution(r);
+    renderOpenIssues();renderInspLog();renderQCLog();renderSeasonal();renderMyHouses();
+    if(_oldReview) renderOldReview();
+  }).catch(function(e){console.warn('[OLD-ISSUE] save failed',e);if(btn)btn.disabled=false;showToast('Could not save. Please try again');});
+}
+function loadOldReview(){
+  var el=document.getElementById('oi-old');
+  if(_oldReview){_oldReview=null;el.innerHTML='';return;}
+  el.innerHTML='<div class="oi-count" style="padding-bottom:10px">Looking for older items&hellip;</div>';
+  db.collection('inspections').where('submittedAt','<','2026-10-01').orderBy('submittedAt','desc').get().then(function(snap){
+    var list=snapRows(snap).filter(function(i){return (i.issues||[]).some(function(x){return !isSupplyIssueItem(x);});});
+    return loadIssueRecordsFor(list.map(function(i){return i.id;}).filter(function(id){return !_seasonIssueLoaded[id];})).then(function(){_oldReview=list;renderOldReview();});
+  }).catch(function(e){console.warn('[OLD-REVIEW]',e);el.innerHTML='<div class="oi-count" style="padding-bottom:10px">Couldn\'t load older items. Check your connection and try again.</div>';});
+}
+function renderOldReview(){
+  var el=document.getElementById('oi-old'), h='', n=0;
+  // Inspections someone marked resolved were closed on purpose, so they're left alone.
+  _oldReview.forEach(function(i){if(i.resolved) return; (i.issues||[]).forEach(function(x,xi){
+    var key=x.key||('legacyidx_'+xi);
+    if(isSupplyIssueItem(x)||findTiedIssue(i.id,key)) return;
+    n++;
+    h+='<div class="update-item"><b>'+esc(i.property)+'</b>: '+esc(x.text||x.description||'(no description)')+(x.notes?' <em>'+esc(x.notes)+'</em>':'')+
+      '<div class="u-date" style="margin-bottom:6px">'+esc(sourceLabel(i.formType))+' &middot; '+esc(i.inspector||'')+' &middot; '+esc(fmtDateTime(i.submittedAt))+'</div>'+untrackedReviewHtml(i,key)+'</div>';
+  });});
+  el.innerHTML='<div class="iss-old"><div class="insp-detail-heading">Older items to review ('+n+')</div>'+(h||'<div style="font-size:12px;color:var(--dark-gray)">Nothing to review. Every older issue has a tracked status.</div>')+'</div>';
+}
+// ── OPEN ONE ISSUE / ONE SUPPLY REQUEST ──────────────────────────────────────
+// Used by dashboard.html?issue=<id> (the app's "Open in the Mothership" button)
+// and by the links between an issue and its supply request.
+var _deepIssueId=null;
+try{ _deepIssueId=new URLSearchParams(location.search).get('issue'); }catch(e){}
+function openDeepLinkedIssue(){
+  if(!_deepIssueId) return;
+  var id=_deepIssueId; _deepIssueId=null;
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  openIssueById(id);
+}
+function scrollToRow(id){
+  setTimeout(function(){var r=document.getElementById(id); if(r&&r.scrollIntoView) r.scrollIntoView({block:'center'});},60);
+}
+function setSel(id,v){var e=document.getElementById(id); if(!e)return; e.value=v; if(e.value!==v)e.value='';}
+function openIssueById(id){
+  // Always read the saved record, so the link lands on what's current.
+  db.collection('property_issues').doc(id).get().then(function(d){
+    if(!d.exists){showToast('That issue could not be found');return;}
+    var x=putPropIssue(Object.assign({id:d.id},d.data()));
+    if(isOpenIssuesEligible(x)){
+      ['oi-manager','oi-status','oi-source','oi-search','oi-age'].forEach(function(f){setSel(f,'');});
+      _cxOpen.oi='oi'+x.id.replace(/[^a-zA-Z0-9]/g,'');
+      renderOpenIssues();
+      setSel('oi-prop',x.property||'');
+      renderOpenIssues();
+      switchTab('openissues');
+      scrollToRow('oi-row-'+_cxOpen.oi);
+      return;
+    }
+    // Spring/Fall/Kitchen/Linen issues are managed inside their own report.
+    var known=anyInspById(x.sourceInspectionId);
+    (known?Promise.resolve(known):db.collection('inspections').doc(x.sourceInspectionId||'-').get().then(function(s){return s.exists?Object.assign({id:s.id},s.data()):null;})).then(function(insp){
+      if(!insp||SEASONAL_TYPES.indexOf(insp.formType)===-1){showToast('This issue\'s report could not be found');return;}
+      if(!_insp.some(function(i){return i.id===insp.id;})) _insp.push(insp);
+      setSel('si-season',''); setSel('si-days','0'); setSel('si-mgr','');
+      document.getElementById('si-prop').value=insp.property||'';
+      var sid=insp.id.replace(/[^a-zA-Z0-9]/g,'');
+      var xi=(insp.issues||[]).findIndex(function(q,qi){return (q.key||('legacyidx_'+qi))===x.sourceIssueKey;});
+      _openDetailIds[sid]=true; _cxOpen['li'+sid]='li'+sid+'_'+xi;
+      if(invdIsInventory(insp)){
+        try{var row=invdModel(insp).flaggedRows.find(function(r){return r.issue&&r.xi===xi;}); invdUi(insp.id).tab='flagged'; if(row) invdUi(insp.id).open=row.rk;}catch(e){}
+      }
+      switchTab('seasonal'); renderSeasonal();
+      scrollToRow(document.getElementById('oi-row-li'+sid+'_'+xi)?'oi-row-li'+sid+'_'+xi:'insp-detail-'+sid);
+    });
+  }).catch(function(e){console.warn('[ISSUE-LINK]',e);showToast('Could not open that issue. Check your connection');});
+}
+function openSupplyById(id){
+  var known=_supplyReqs.find(function(r){return r.id===id;});
+  (known?Promise.resolve(known):db.collection('supply_requests').doc(id).get().then(function(d){
+    if(!d.exists) return null; var r=Object.assign({id:d.id},d.data()); _supplyReqs.push(r); return r;
+  })).then(function(r){
+    if(!r){showToast('That supply request could not be found');return;}
+    ['sup-status','sup-source','sup-mgr','sup-insp','sup-datefrom','sup-dateto','sup-search'].forEach(function(f){setSel(f,'');});
+    _cxOpen.sup='si'+r.id.replace(/[^a-zA-Z0-9]/g,'');
+    renderSupplyReqs();
+    setSel('sup-prop',r.property||'');
+    renderSupplyReqs();
+    switchTab('supplyinv');
+    scrollToRow('oi-row-'+_cxOpen.sup);
+  }).catch(function(){showToast('Could not open that supply request');});
+}
+// ── TRANSFER AN OPEN ISSUE TO SUPPLY INVENTORY ───────────────────────────────
+// The supply request's id is built from the issue's id and both records are saved
+// in one transaction, so an issue can never end up with two requests — not from a
+// double click, and not from two people transferring it at the same moment.
+function supplyReqIdForIssue(issueId){return 'supplyreq_issue_'+issueId;}
+function transferredOptionHtml(st){return st==='transferred'?'<option value="transferred" selected>Transferred to Supplies</option>':'';}
+// Shown under an issue's status control: the transfer button, or its linked request.
+function issueSupplyHtml(x){
+  var btn=function(label,call){return '<button type="button" class="view-in-openissues-btn" style="margin-left:0;margin-right:8px" onclick="'+call+'">'+label+'</button>';};
+  var view=x.supplyRequestId?btn('View supply request &rarr;','openSupplyById(\''+esc(x.supplyRequestId)+'\')'):'';
+  if(issueIsClosed(x)) return view?'<div class="iss-supply">'+view+'</div>':'';
+  if(x.status!=='transferred') return '<div class="iss-supply">'+btn('&#128230; Transfer to Supplies','openTransfer(\''+x.id+'\')')+view+'</div>';
+  var r=_supplyReqs.find(function(q){return q.id===x.supplyRequestId;}), st=r?normalizeSupplyStatus(r.status):'';
+  return '<div class="iss-supply linked"><div>On the shopping list'+(r?': <b>'+esc(supplyItemsSummaryText(r.items))+'</b> '+supplyStatusBadgeHtml(r.status):'')+'</div>'+
+    (st==='Purchased'?'<div class="iss-hint">Purchased. If nothing else needs doing, the issue can be resolved.</div>':
+     st==='Dismissed'?'<div class="iss-hint">The supply request was dismissed. Set this issue back to Open, or resolve it.</div>':
+     st?'<div class="iss-hint">Not purchased yet, so keep this issue unresolved until it\'s bought and in place.</div>':'')+
+    '<div>'+view+(st==='Purchased'?btn('&#9989; Resolve issue','resolveTransferred(\''+x.id+'\')'):'')+'</div></div>';
+}
+// Shown inside a supply request that came from an issue.
+function supplyIssueHtml(r){
+  if(!r.sourceIssueId) return '';
+  var x=propIssueById(r.sourceIssueId), st=normalizeSupplyStatus(r.status);
+  var h='<div class="oi-x-lbl">Original issue</div><div class="iss-supply linked"><div>'+esc(r.issueText||'')+(x?' '+issueStatusBadgeHtml(x):'')+'</div>'+
+    '<div class="iss-hint">Reported '+esc(r.issueReportedAt?fmtDateTime(r.issueReportedAt):'')+(r.inspector?' by '+esc(r.inspector):'')+' ('+esc(sourceLabel(r.sourceFormType))+'). Transferred by '+esc(r.transferredBy||'')+'.</div>';
+  if(x&&!issueIsClosed(x)&&st==='Purchased') h+='<div class="iss-hint">Purchased. If nothing else needs doing, resolve the issue too.</div>';
+  if(x&&issueIsClosed(x)&&st==='Needs Shopping') h+='<div class="iss-hint">The issue is already closed. Check whether this is still needed.</div>';
+  h+='<div><button type="button" class="view-in-openissues-btn" style="margin-left:0" onclick="openIssueById(\''+esc(r.sourceIssueId)+'\')">View original issue &rarr;</button>'+
+    (x&&!issueIsClosed(x)&&st==='Purchased'?'<button type="button" class="view-in-openissues-btn" onclick="resolveTransferred(\''+esc(r.sourceIssueId)+'\')">&#9989; Resolve issue</button>':'')+'</div></div>';
+  return h;
+}
+function resolveTransferred(issueId){
+  var x=propIssueById(issueId); if(!x) return;
+  if(!confirm('Mark this issue resolved?\n\n'+(x.text||'')+'\n\nOnly do this if the item is in place and nothing else is needed.')) return;
+  setPropertyIssueStatus(issueId,'resolved','Supply request fulfilled');
+}
+var _transferId=null;
+function openTransfer(issueId){
+  var x=propIssueById(issueId); if(!x) return;
+  // Read the saved issue first, so photos and notes just added in the app come along.
+  db.collection('property_issues').doc(issueId).get().then(function(d){
+    if(d.exists) Object.assign(x,d.data());
+    if(issueIsClosed(x)||x.status==='transferred'){showToast('This issue was already '+(x.status==='transferred'?'transferred':'closed'));renderIssueViews();return;}
+    showTransferForm(x);
+  }).catch(function(){showToast('Could not load the issue. Check your connection and try again');});
+}
+function showTransferForm(x){
+  _transferId=x.id;
+  var prev=x.supplyRequestId?_supplyReqs.find(function(r){return r.id===x.supplyRequestId;}):null;
+  var it=(prev&&prev.items&&prev.items[0])||{};
+  var name=it.name||String(x.text||'').replace(/^\s*\[[^\]]*\]\s*/,'').replace(/^\s*\d+[\.\)]\s+/,'').trim();
+  var photos=issueAllPhotos(x);
+  // Same home, something similar already on the list?
+  var words=function(t){return String(t||'').toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>3;}).map(function(w){return w.replace(/s$/,'');});};
+  var mine=words(name+' '+(x.notes||''));
+  var similar=_supplyReqs.filter(function(r){
+    return r.id!==x.supplyRequestId&&r.property===x.property&&!r.noneNeeded&&normalizeSupplyStatus(r.status)==='Needs Shopping'&&
+      (r.items||[]).some(function(q){return words(q.name).some(function(w){return mine.indexOf(w)!==-1;});});
+  });
+  var h='<div class="iss-hint" style="margin-bottom:10px">For <b>'+esc(x.property||'')+'</b>. The issue stays on record as &ldquo;Transferred to Supplies&rdquo; until someone resolves it.</div>';
+  if(similar.length) h+='<div class="iss-warn">Already on this home\'s list: '+similar.map(function(r){return '<b>'+esc(supplyItemsSummaryText(r.items))+'</b> ('+esc(oiShortDate(r.submittedAt))+')';}).join('; ')+'. Check that this isn\'t the same thing.</div>';
+  h+='<label class="tr-f">Item name<input id="tr-name" value="'+esc(name)+'"></label>'+
+    '<div class="tr-2"><label class="tr-f">Quantity<input id="tr-qty" inputmode="numeric" value="'+esc(it.qty||'1')+'"></label>'+
+    '<label class="tr-f">Priority<select id="tr-pri">'+['Low','Normal','High','Urgent'].map(function(p){return '<option'+(p===((prev&&prev.priority)||(['Low','High','Urgent'].indexOf(x.priority)!==-1?x.priority:'Normal'))?' selected':'')+'>'+p+'</option>';}).join('')+'</select></label></div>'+
+    '<label class="tr-f">Description<textarea id="tr-desc" rows="3">'+esc(it.notes||x.notes||'')+'</textarea></label>'+
+    '<label class="tr-f">Purchasing notes<textarea id="tr-notes" rows="2" placeholder="Store or website, size, color, link&hellip;">'+esc((prev&&prev.notes)||'')+'</textarea></label>';
+  if(photos.length) h+='<div class="train-modal-label">Photos to include</div><div class="tr-ph">'+photos.map(function(u,i){return '<label><input type="checkbox" class="tr-photo" value="'+esc(u)+'" checked><img src="'+esc(u)+'" alt="Photo '+(i+1)+'"></label>';}).join('')+'</div>';
+  document.getElementById('transferBody').innerHTML=h;
+  var b=document.getElementById('transferSave'); b.disabled=false; b.textContent='Transfer to Supplies';
+  document.getElementById('transferOverlay').classList.add('open');
+}
+function closeTransfer(){_transferId=null;document.getElementById('transferOverlay').classList.remove('open');}
+function issueAllPhotos(x){
+  var all=normalizePhotoUrls(x.photos,'issue:'+x.id);
+  (x.updates||[]).forEach(function(u){all=all.concat(normalizePhotoUrls(u.photos,'issueUpdate:'+x.id));});
+  return all.filter(function(u,i){return all.indexOf(u)===i;});
+}
+function saveTransfer(){
+  var x=propIssueById(_transferId); if(!x) return;
+  var val=function(id){return (document.getElementById(id).value||'').trim();};
+  var name=val('tr-name'); if(!name){showToast('Enter an item name');return;}
+  var b=document.getElementById('transferSave'); if(b.disabled) return; b.disabled=true; b.textContent='Saving…';
+  var photos=[].slice.call(document.querySelectorAll('.tr-photo:checked')).map(function(c){return c.value;});
+  var by=currentUser?currentUser.name:'', now=new Date().toISOString(), qty=val('tr-qty');
+  var supId=supplyReqIdForIssue(x.id), supRef=db.collection('supply_requests').doc(supId), issRef=db.collection('property_issues').doc(x.id);
+  var text='Transferred to Supplies: '+name+(qty?' (x'+qty+')':'');
+  var union=firebase.firestore.FieldValue.arrayUnion;
+  db.runTransaction(function(tx){return tx.get(issRef).then(function(iD){return tx.get(supRef).then(function(sD){
+    if(!iD.exists) throw {msg:'This issue no longer exists'};
+    var cur=iD.data();
+    if(issueIsClosed(cur)) throw {msg:'Someone already closed this issue. Refresh to see the latest'};
+    if(cur.status==='transferred'&&sD.exists) throw {msg:'This issue was already transferred. No second request was created'};
+    var upd=newIssueUpdate(text);
+    var hist={from:cur.status||'open',to:'transferred',by:by,date:now,note:text};
+    var fields={items:[{name:name,qty:qty,isOther:false,notes:val('tr-desc')}],priority:val('tr-pri'),notes:val('tr-notes'),
+      photoUrls:photos,photoCount:photos.length,noneNeeded:false,status:'Needs Shopping',lastUpdatedAt:now,lastUpdatedBy:by};
+    if(sD.exists){
+      // Sent back to Supplies after being reopened: reuse the same request.
+      tx.update(supRef,Object.assign({},fields,{updates:union(newIssueUpdate('Put back on the list from the original issue')),
+        statusHistory:union({from:sD.data().status||'',to:'Needs Shopping',by:by,date:now,note:'Put back on the list from the original issue'})}));
+    } else {
+      tx.set(supRef,Object.assign({property:cur.property||'',address:cur.address||'',inspector:cur.reportedByName||'',inspectorId:cur.reportedById||'',
+        submittedAt:now,source:'Open Issue',sourceFormType:cur.formType||'',sourceInspectionId:cur.sourceInspectionId||'',
+        sourceIssueId:x.id,sourceIssueKey:cur.sourceIssueKey||'',issueText:cur.text||'',issueReportedAt:cur.reportedAt||'',
+        transferredBy:by,transferredAt:now,updates:[newIssueUpdate('Transferred from an open issue')],statusHistory:[]},fields));
+    }
+    tx.update(issRef,{status:'transferred',supplyRequestId:supId,transferredAt:now,transferredBy:by,
+      resolvedAt:null,resolvedBy:null,dismissedAt:null,dismissedBy:null,dismissalNote:'',
+      statusHistory:union(hist),updates:union(upd)});
+  });});}).then(function(){
+    closeTransfer(); showToast('Added to this home\'s shopping list');
+  },function(e){
+    if(!(e&&e.msg)){console.warn('[TRANSFER] failed',e);b.disabled=false;b.textContent='Transfer to Supplies';showToast('Could not transfer. Nothing was changed. Please try again');throw e;}
+    closeTransfer(); showToast(e.msg);
+  }).then(function(){
+    // Either way, show what is actually saved now.
+    return Promise.all([issRef.get(),supRef.get()]).then(function(d){
+      if(d[0].exists) Object.assign(x,d[0].data());
+      if(d[1].exists){var r=Object.assign({id:supId},d[1].data()), i=_supplyReqs.findIndex(function(q){return q.id===supId;}); if(i===-1)_supplyReqs.push(r); else _supplyReqs[i]=r;}
+      renderIssueViews();
+    });
+  }).catch(function(){});
+}
+function renderIssueViews(){
+  renderOpenIssues();renderSupplyReqs();renderQCLog();renderInspLog();renderMyHouses();renderSeasonal();
+  if(seaTabActive('tab-seadash')) renderSeaDash();
+}
 var ISSUE_STATUS_LABELS={
   open:{txt:'Open',cls:'b-issue'},
   in_progress:{txt:'In Progress',cls:'b-conditional'},
+  transferred:{txt:'Transferred to Supplies',cls:'b-transferred'},
   resolved:{txt:'Resolved',cls:'b-clear'},
   dismissed:{txt:'Dismissed',cls:'b-dismissed'}
 };
@@ -2178,8 +2599,12 @@ function sourceLabel(formType){ return SOURCE_LABELS[formType] || (TYPE_LABELS[f
 // null/undefined when no tracked record exists — a historical issue saved before
 // individual issue tracking existed; see the backward-compatibility notes on
 // renderInspLog()/renderQCLog()).
-function issueStatusBadgeHtml(tied){
-  if(!tied) return '<span class="badge b-never" title="No tracked follow-up record for this issue — likely saved before individual issue tracking existed. It cannot be individually resolved/dismissed.">Historical</span>';
+// An issue with no tracked record is "Historical" only when its inspection was closed
+// out; otherwise nobody ever decided, so it says "Needs review" (2026-12-24).
+function issueStatusBadgeHtml(tied,insp){
+  if(!tied&&insp&&!_seasonIssueLoaded[insp.id]) return '<span class="badge b-never">Checking&hellip;</span>';
+  if(!tied&&insp&&!insp.resolved) return '<span class="badge b-never" title="Reported before individual issue tracking existed. Open it to say whether it is still needed.">Needs review</span>';
+  if(!tied) return '<span class="badge b-never" title="Reported before individual issue tracking existed, on an inspection that was closed out.">Historical</span>';
   var st=ISSUE_STATUS_LABELS[tied.status]||ISSUE_STATUS_LABELS.open;
   return '<span class="badge '+st.cls+'">'+st.txt+'</span>';
 }
@@ -2304,7 +2729,7 @@ function seasonIssueStats(recs){
       if(isSupplyIssueItem(x)) return;
       st.reported++;
       var t=findTiedIssue(i.id,x.key||('legacyidx_'+xi)), s=t?(t.status||'open'):(i.resolved?'resolved':'open');
-      if(s==='resolved'||s==='dismissed') st.closed++; else if(s==='in_progress') st.in_progress++; else st.open++;
+      if(s==='resolved'||s==='dismissed') st.closed++; else if(s==='in_progress'||s==='transferred') st.in_progress++; else st.open++;
     });
   });
   st.stillOpen=st.open+st.in_progress;
@@ -2332,7 +2757,7 @@ function maintIssueCount(insp){
 // of the old plain "N Issues Found" heading, so the historical log still shows how
 // many issues were originally reported alongside each one's current follow-up status.
 function buildIssueStatusSummary(issueList,inspId){
-  var counts={open:0,in_progress:0,resolved:0,dismissed:0,historical:0};
+  var counts={open:0,in_progress:0,transferred:0,resolved:0,dismissed:0,historical:0};
   var n=0;
   (issueList||[]).forEach(function(x,xi){
     if(isSupplyIssueItem(x))return;
@@ -2346,9 +2771,10 @@ function buildIssueStatusSummary(issueList,inspId){
   var parts=[];
   if(counts.open)parts.push(counts.open+' Open');
   if(counts.in_progress)parts.push(counts.in_progress+' In Progress');
+  if(counts.transferred)parts.push(counts.transferred+' Transferred to Supplies');
   if(counts.resolved)parts.push(counts.resolved+' Resolved');
   if(counts.dismissed)parts.push(counts.dismissed+' Dismissed');
-  if(counts.historical)parts.push(counts.historical+' Historical (untracked)');
+  if(counts.historical)parts.push(counts.historical+(_seasonIssueLoaded[inspId]?' untracked':' being checked'));
   return n+' issue'+(n!==1?'s':'')+(parts.length?': '+parts.join(', '):'');
 }
 // 2026-11-10: how many of an inspection's (non-supply) issues are still open — i.e.
@@ -2377,6 +2803,7 @@ function jumpToOpenIssues(propertyName){
   var propSel=document.getElementById('oi-prop');
   if(propSel)propSel.value=propertyName||'';
   document.getElementById('oi-status').value='';
+  document.getElementById('oi-age').value='';
   document.getElementById('oi-search').value='';
   var mgrSel=document.getElementById('oi-manager');
   if(mgrSel)mgrSel.value='';
@@ -2455,7 +2882,7 @@ document.addEventListener('keydown',function(e){
 function updateNavBadges(){
   var oi=document.getElementById('nav-oi-count');
   if(oi){
-    var n=0; try{ n=_propIssues.filter(isOpenIssuesEligible).filter(function(x){return !x.status||x.status==='open'||x.status==='in_progress';}).length; }catch(e){ n=0; }
+    var n=0; try{ n=_propIssues.filter(isOpenIssuesEligible).filter(function(x){return !issueIsClosed(x);}).length; }catch(e){ n=0; }
     oi.textContent=n?String(n):''; oi.setAttribute('aria-label',n?n+' open issues':'');
   }
   var un=document.getElementById('un-navcount');
@@ -2698,7 +3125,7 @@ function renderMyHouses(){
 
   // ── Summary-card counts (actionable/unresolved only, per the existing status
   // rules each record type already uses elsewhere in the dashboard) ──────────
-  var openIssuesCount=issues.filter(function(x){return x.status==='open'||x.status==='in_progress'||!x.status;}).length;
+  var openIssuesCount=issues.filter(function(x){return !issueIsClosed(x);}).length;
   var supplyActionableCount=supplies.filter(function(x){return normalizeSupplyStatus(x.status)==='Needs Shopping';}).length;
   var complaintsOpenCount=complaintsHere.filter(function(c){return !c.resolved;}).length;
 
@@ -2719,7 +3146,7 @@ function renderMyHouses(){
   // ── Needs Attention ──────────────────────────────────────────────────────
   var naItems=[];
   issues.forEach(function(x){
-    if(!(x.status==='open'||x.status==='in_progress'||!x.status)) return;
+    if(issueIsClosed(x)) return;
     naItems.push({type:'issue',id:x.id,property:x.property,item:x.text||'(no description)',typeIcon:mhIcon('wrench',15),typeLabel:'Maintenance',statusHtml:issueStatusBadgeHtml(x),updatedIso:(x.updates&&x.updates.length?null:x.reportedAt)||x.reportedAt});
   });
   supplies.forEach(function(x){
@@ -2826,7 +3253,7 @@ function mhDaysMatch(submittedAt,bucket){
 // (Open + In Progress combined) that the Open Issues summary card jumps to.
 function mhIssueStatusMatch(status,filterVal){
   if(!filterVal) return true;
-  if(filterVal==='unresolved') return status==='open'||status==='in_progress'||!status;
+  if(filterVal==='unresolved') return !issueIsClosed({status:status});
   return status===filterVal || (filterVal==='open' && !status);
 }
 function mhSecondaryFilterHtml(tabKey,value){
@@ -2834,7 +3261,7 @@ function mhSecondaryFilterHtml(tabKey,value){
   if(tabKey==='checkinout'||tabKey==='qc'){
     opts=[['','All Time'],['7','Last 7 Days'],['30','Last 30 Days'],['90','Last 90 Days']];
   } else if(tabKey==='openissues'){
-    opts=[['','All Statuses'],['unresolved','Needs Action (Open + In Progress)'],['open','Open'],['in_progress','In Progress'],['resolved','Resolved'],['dismissed','Dismissed']];
+    opts=[['','All Statuses'],['unresolved','Needs Action (All Unresolved)'],['open','Open'],['in_progress','In Progress'],['transferred','Transferred to Supplies'],['resolved','Resolved'],['dismissed','Dismissed']];
   } else if(tabKey==='supply'){
     opts=[['','All Statuses'],['Needs Shopping','Needs Shopping'],['Purchased','Purchased'],['Dismissed','Dismissed']];
   } else if(tabKey==='seasonal'){
@@ -2850,7 +3277,7 @@ function mhSecondaryFilterLabel(tabKey,value){
   var map={
     checkinout:{'7':'Last 7 Days','30':'Last 30 Days','90':'Last 90 Days'},
     qc:{'7':'Last 7 Days','30':'Last 30 Days','90':'Last 90 Days'},
-    openissues:{unresolved:'Needs Action (Open + In Progress)',open:'Open',in_progress:'In Progress',resolved:'Resolved',dismissed:'Dismissed'},
+    openissues:{unresolved:'Needs Action (All Unresolved)',open:'Open',in_progress:'In Progress',transferred:'Transferred to Supplies',resolved:'Resolved',dismissed:'Dismissed'},
     supply:{'Needs Shopping':'Needs Shopping',Purchased:'Purchased',Dismissed:'Dismissed'},
     seasonal:{spring:'Spring',fall:'Fall',kitchen_inv:'Kitchen Inventory',linen_inv:'Linen Inventory'},
     complaints:{open:'Open',resolved:'Resolved'}
@@ -2884,7 +3311,8 @@ function myHousesIssuesSectionHtml(issues){
     var xPhotos=normalizePhotoUrls(x.photos,'myHouses:'+x.id);
     inner+='<tr>';
     inner+='<td data-label="House" class="mh-house-cell">'+esc(x.property||'')+'</td>';
-    inner+='<td data-label="Reported" style="white-space:nowrap">'+esc(x.reportedAt?fmtDateTime(x.reportedAt):'')+'</td>';
+    var mhLu=issueLastUpdate(x);
+    inner+='<td data-label="Reported" style="white-space:nowrap">'+esc(x.reportedAt?fmtDateTime(x.reportedAt):'')+(issueAgeHtml(x)?'<div>'+issueAgeHtml(x)+'</div>':'')+(mhLu?'<div style="font-size:11px;color:var(--dark-gray)">Updated '+esc(oiShortDate(new Date(mhLu.t).toISOString()))+(mhLu.by?' by '+esc(mhLu.by):'')+'</div>':'')+'</td>';
     inner+='<td data-label="Section / Location">'+esc(x.section||x.location||'')+'</td>';
     inner+='<td data-label="Issue" style="min-width:180px">'+esc(x.text||'')+'</td>';
     inner+='<td data-label="Reported By">'+esc(x.reportedByName||'')+'</td>';
@@ -2914,6 +3342,7 @@ function myHousesIssuesSectionHtml(issues){
       '<select id="mh-sel-'+safeId+'" style="border:1.5px solid var(--mid-gray);border-radius:7px;padding:5px 9px;font-size:12px" onchange="stageMyHousesIssueStatusChange(\''+safeId+'\',this.value)">'+
       '<option value="open"'+(x.status==='open'||!x.status?' selected':'')+'>Open</option>'+
       '<option value="in_progress"'+(x.status==='in_progress'?' selected':'')+'>In Progress</option>'+
+      transferredOptionHtml(x.status)+
       '<option value="resolved"'+(x.status==='resolved'?' selected':'')+'>Resolved</option>'+
       '<option value="dismissed"'+(x.status==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'+
       '</select></div>';
@@ -2922,10 +3351,7 @@ function myHousesIssuesSectionHtml(issues){
       '<textarea id="mh-confirm-note-'+safeId+'" placeholder="Optional note…"></textarea>'+
       '<div class="sc-btns"><button class="sc-confirm" onclick="confirmMyHousesIssueStatusChange(\''+x.id+'\',\''+safeId+'\')">Confirm</button><button class="sc-cancel" onclick="cancelMyHousesIssueStatusChange(\''+safeId+'\',\''+(x.status||'open')+'\')">Cancel</button></div>'+
       '</div>';
-    var updates=x.updates||[];
-    var updHtml='';
-    updates.forEach(function(u){updHtml+='<div class="update-item">'+esc(u.text)+'<div class="u-date">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>';});
-    inner+='<div class="updates-log">'+(updHtml||'<div style="font-size:12px;color:var(--dark-gray)">No updates yet.</div>')+'</div>';
+    inner+=issueSupplyHtml(x)+issueTimelineHtml(x);
     inner+='<div class="add-update-row"><input type="text" id="mh-note-'+safeId+'" placeholder="Add an update&hellip; (e.g. hangers ordered, arriving Friday)"><button onclick="addMyHousesIssueUpdate(\''+x.id+'\',\''+safeId+'\')">+ Add</button></div>';
     inner+='</td></tr>';
   });
@@ -2964,8 +3390,7 @@ function addMyHousesIssueUpdate(docId,safeId){
   var input=document.getElementById('mh-note-'+safeId);
   var text=(input.value||'').trim();
   if(!text)return;
-  var now=new Date();
-  var entry={text:text,by:currentUser.name,date:now.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+  var entry=newIssueUpdate(text);
   db.collection('property_issues').doc(docId).update({updates:firebase.firestore.FieldValue.arrayUnion(entry)}).then(function(){
     var iss=propIssueById(docId);
     if(iss){ if(!iss.updates)iss.updates=[]; iss.updates.push(entry); }
@@ -3008,7 +3433,8 @@ function myHousesSupplySectionHtml(list){
     inner+='<tr class="insp-detail-row" id="insp-detail-'+safeId+'" style="display:none"><td colspan="6">';
     if(!x.noneNeeded && x.items && x.items.length){
       inner+='<div class="insp-detail-heading">&#128230; Supplies &amp; Quantities</div><div class="insp-notes-block">';
-      x.items.forEach(function(it){ inner+=esc(it.name)+(it.qty?' — Qty needed: '+esc(String(it.qty)):' — Qty not specified')+(it.isOther?' <em>(other / unlisted)</em>':'')+'<br>'; });
+      x.items.forEach(function(it){ inner+=esc(it.name)+(it.qty?' — Qty needed: '+esc(String(it.qty)):' — Qty not specified')+(it.isOther?' <em>(other / unlisted)</em>':'')+(it.notes?'<br><em>'+esc(it.notes)+'</em>':'')+'<br>'; });
+      if(x.priority)inner+='<strong>Priority:</strong> '+esc(x.priority);
       inner+='</div>';
     }
     if((x.notes||'').trim()) inner+='<div class="insp-detail-heading">&#128221; Notes</div><div class="insp-notes-block">'+esc(x.notes).replace(/\n/g,'<br>')+'</div>';
@@ -3017,6 +3443,7 @@ function myHousesSupplySectionHtml(list){
       xPhotos.forEach(function(url){inner+='<img src="'+esc(url)+'" class="insp-issue-thumb" loading="lazy" onclick="window.open(\''+esc(url)+'\',\'_blank\')" onerror="this.classList.add(\'photo-broken\')">';});
       inner+='</div>';
     }
+    inner+=supplyIssueHtml(x);
     inner+='<div class="insp-detail-heading">&#128295; Status &amp; Follow-Up History</div>';
     inner+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;color:var(--dark-gray)">Status:</span>'+supplyStatusBadgeHtml(x.status)+
       '<select id="mhsup-sel-'+safeId+'" style="border:1.5px solid var(--mid-gray);border-radius:7px;padding:5px 9px;font-size:12px" onchange="stageMyHousesSupplyStatusChange(\''+safeId+'\',this.value)">'+
@@ -3237,7 +3664,7 @@ function myHousesSeasonalSectionHtml(list){
             return;
           }
           var tied=findTiedIssue(i.id,xKey);
-          inner+=issueStatusBadgeHtml(tied)+'</div>';
+          inner+=issueStatusBadgeHtml(tied,i)+'</div>';
           if(x.notes)inner+='<div class="insp-issue-note">"'+esc(x.notes)+'"</div>';
           if(x.charge>0)inner+='<div class="insp-issue-charge">Charge: $'+Number(x.charge).toFixed(2)+'</div>';
           if(xPhotos.length){
@@ -3250,6 +3677,7 @@ function myHousesSeasonalSectionHtml(list){
               '<select id="mhsea-sel-'+issSafeId+'" style="border:1.5px solid var(--mid-gray);border-radius:7px;padding:4px 8px;font-size:12px" onchange="stageMyHousesSeasonalIssueStatusChange(\''+issSafeId+'\',this.value)">'+
               '<option value="open"'+(tied.status==='open'||!tied.status?' selected':'')+'>Open</option>'+
               '<option value="in_progress"'+(tied.status==='in_progress'?' selected':'')+'>In Progress</option>'+
+              transferredOptionHtml(tied.status)+
               '<option value="resolved"'+(tied.status==='resolved'?' selected':'')+'>Resolved</option>'+
               '<option value="dismissed"'+(tied.status==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'+
               '</select></div>';
@@ -3258,12 +3686,9 @@ function myHousesSeasonalSectionHtml(list){
               '<textarea id="mhsea-confirm-note-'+issSafeId+'" placeholder="Optional note…"></textarea>'+
               '<div class="sc-btns"><button class="sc-confirm" onclick="confirmMyHousesSeasonalIssueStatusChange(\''+tied.id+'\',\''+issSafeId+'\')">Confirm</button><button class="sc-cancel" onclick="cancelMyHousesSeasonalIssueStatusChange(\''+issSafeId+'\',\''+(tied.status||'open')+'\')">Cancel</button></div>'+
               '</div>';
-            var seaUpdates=tied.updates||[];
-            var seaUpdHtml='';
-            seaUpdates.forEach(function(u){seaUpdHtml+='<div class="update-item">'+esc(u.text)+'<div class="u-date">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>';});
-            inner+='<div class="updates-log">'+(seaUpdHtml||'<div style="font-size:11.5px;color:var(--dark-gray)">No updates yet.</div>')+'</div>';
+            inner+=issueAgeHtml(tied)+issueSupplyHtml(tied)+issueTimelineHtml(tied);
             inner+='<div class="add-update-row"><input type="text" id="mhsea-note-'+issSafeId+'" placeholder="Add an update&hellip;"><button onclick="addMyHousesSeasonalIssueUpdate(\''+tied.id+'\',\''+issSafeId+'\')">+ Add</button></div>';
-          }
+          } else inner+=untrackedReviewHtml(i,xKey);
           inner+='</div>';
         });
       }
@@ -3321,8 +3746,7 @@ function addMyHousesSeasonalIssueUpdate(docId,issSafeId){
   var input=document.getElementById('mhsea-note-'+issSafeId);
   var text=(input&&input.value||'').trim();
   if(!text)return;
-  var now=new Date();
-  var entry={text:text,by:currentUser.name,date:now.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+  var entry=newIssueUpdate(text);
   db.collection('property_issues').doc(docId).update({updates:firebase.firestore.FieldValue.arrayUnion(entry)}).then(function(){
     var iss=propIssueById(docId);
     if(iss){ if(!iss.updates)iss.updates=[]; iss.updates.push(entry); }
@@ -4093,12 +4517,13 @@ function invdExpandedHtml(insp,safeId,r){
     } else {
       var tied=findTiedIssue(insp.id,x.key||('legacyidx_'+xi));
       if(!tied){
-        h+=issueStatusBadgeHtml(null);
+        h+=issueStatusBadgeHtml(null,insp)+untrackedReviewHtml(insp,x.key||('legacyidx_'+xi));
       } else {
         h+='<div style="display:flex;align-items:center;gap:8px;margin:2px 0 4px;flex-wrap:wrap"><span style="font-size:11.5px;font-weight:700;color:var(--dark-gray)">Status:</span>'+
           '<select id="sea-sel-'+issSafeId+'" style="border:1.5px solid var(--mid-gray);border-radius:7px;padding:4px 8px;font-size:12px" onchange="stageSeasonalIssueStatusChange(\''+issSafeId+'\',this.value)">'+
           '<option value="open"'+(tied.status==='open'||!tied.status?' selected':'')+'>Open</option>'+
           '<option value="in_progress"'+(tied.status==='in_progress'?' selected':'')+'>In Progress</option>'+
+          transferredOptionHtml(tied.status)+
           '<option value="resolved"'+(tied.status==='resolved'?' selected':'')+'>Resolved</option>'+
           '<option value="dismissed"'+(tied.status==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'+
           '</select></div>';
@@ -4107,9 +4532,7 @@ function invdExpandedHtml(insp,safeId,r){
           '<textarea id="sea-confirm-note-'+issSafeId+'" placeholder="Optional note…"></textarea>'+
           '<div class="sc-btns"><button class="sc-confirm" onclick="confirmSeasonalIssueStatusChange(\''+tied.id+'\',\''+issSafeId+'\')">Confirm</button><button class="sc-cancel" onclick="cancelSeasonalIssueStatusChange(\''+issSafeId+'\',\''+(tied.status||'open')+'\')">Cancel</button></div>'+
           '</div>';
-        var updHtml='';
-        (tied.updates||[]).forEach(function(u){updHtml+='<div class="update-item">'+esc(u.text)+'<div class="u-date">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>';});
-        h+='<div class="updates-log">'+(updHtml||'<div style="font-size:11.5px;color:var(--dark-gray)">No updates yet.</div>')+'</div>';
+        h+=issueAgeHtml(tied)+issueSupplyHtml(tied)+issueTimelineHtml(tied);
         h+='<div class="add-update-row"><input type="text" id="sea-note-'+issSafeId+'" placeholder="Add an update&hellip;"><button onclick="addSeasonalIssueUpdate(\''+tied.id+'\',\''+issSafeId+'\')">+ Add</button></div>';
       }
     }
@@ -5229,7 +5652,6 @@ var _seasonalAll=null, _seasonalAllError=null;
 var SEASONAL_TYPES=['spring','fall','kitchen_inv','linen_inv'];
 var _seasonalReady=false;
 function loadSeasonalAll(){
-  _seasonIssueCache={}; _seasonIssueLoaded={};
   var season=currentSeasonInfo();
   return db.collection('inspections').where('formType','in',SEASONAL_TYPES).get().then(function(snap){
     _seasonalAll=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());}); _seasonalAllError=null;
@@ -5681,7 +6103,7 @@ function renderQCLog(){
 // to any one inspection — so a "missing hangers" issue keeps showing up here (and
 // on the property card in the app) across every future inspection at that
 // property until someone actually resolves or dismisses it.
-var STATUS_DISPLAY_NAMES={open:'Open',in_progress:'In Progress',resolved:'Resolved',dismissed:'Dismissed / Not an Issue'};
+var STATUS_DISPLAY_NAMES={open:'Open',in_progress:'In Progress',transferred:'Transferred to Supplies',resolved:'Resolved',dismissed:'Dismissed / Not an Issue'};
 // Every property_issues record whose formType is 'spring'/'fall', or whose section
 // is one of the supply sections, is routed elsewhere (Seasonal Inspections' own
 // per-item status UI, and the Supply Inventory Log, respectively — see
@@ -5714,6 +6136,8 @@ function renderOpenIssues(){
   var prop=document.getElementById('oi-prop').value;
   var manager=document.getElementById('oi-manager').value;
   var search=(document.getElementById('oi-search').value||'').toLowerCase();
+  var age=document.getElementById('oi-age').value;
+  var sort=document.getElementById('oi-sort').value;
   // 2026-12-09: the stat tiles follow the Ops Contact / Source / Property / search
   // filters (everything except Status, so the tiles still show the status split).
   var scoped=eligible.filter(function(x){
@@ -5726,7 +6150,12 @@ function renderOpenIssues(){
     if(search && !((x.property||'').toLowerCase().indexOf(search)!==-1 || (x.text||'').toLowerCase().indexOf(search)!==-1)) return false;
     return true;
   });
-  var list=scoped.filter(function(x){ return !status || x.status===status; });
+  var list=scoped.filter(function(x){
+    if(age && (issueIsClosed(x) || issueAgeBucket(issueDaysOpen(x))!==age)) return false;
+    return !status || (status==='unresolved' ? !issueIsClosed(x) : (x.status||'open')===status);
+  });
+  document.getElementById('oi-transferred').textContent=scoped.filter(function(x){return x.status==='transferred';}).length;
+  document.getElementById('oi-over30').textContent=scoped.filter(function(x){return !issueIsClosed(x)&&issueDaysOpen(x)>30;}).length;
   document.getElementById('oi-total').textContent=scoped.length;
   document.getElementById('oi-open').textContent=scoped.filter(function(x){return x.status==='open'||!x.status;}).length;
   document.getElementById('oi-progress').textContent=scoped.filter(function(x){return x.status==='in_progress';}).length;
@@ -5734,15 +6163,22 @@ function renderOpenIssues(){
   document.getElementById('oi-dismissed').textContent=scoped.filter(function(x){return x.status==='dismissed';}).length;
   var tableEl=document.getElementById('openIssuesTable');
   if(!list.length){ tableEl.innerHTML='<div class="empty">No follow-up issues found</div>'; return; }
-  list.sort(function(a,b){return (b.reportedAt||'').localeCompare(a.reportedAt||'');});
+  var lastUp={}; list.forEach(function(x){lastUp[x.id]=issueLastUpdate(x);});
+  // "Least recently updated": an issue nobody has touched counts from its report date.
+  var touched=function(x){return lastUp[x.id]?lastUp[x.id].t:(Date.parse(x.reportedAt||'')||0);};
+  list.sort(function(a,b){
+    if(sort==='stale') return touched(a)-touched(b);
+    var c=(b.reportedAt||'').localeCompare(a.reportedAt||'');
+    return sort==='oldest'?-c:c;
+  });
   // Compact, expandable rows (2026-10-19) — same pattern as the inventory Flagged
   // Items view: one line per issue with the key facts, click to expand full notes,
   // photos, status control, update history and Send Notification. Every control
   // inside keeps its previous element id (oi-sel-/oi-confirm-/oi-note-/oi-notify-)
   // so the existing status, update and notification functions are unchanged.
   var html='<div class="oi-count">Showing '+list.length+' of '+scoped.length+' issue'+(scoped.length!==1?'s':'')+' &middot; click a row to see notes, photos, history and actions</div>';
-  html+='<table class="oi-table"><colgroup><col style="width:9%"><col style="width:17%"><col style="width:12%"><col style="width:11%"><col style="width:31%"><col style="width:11%"><col style="width:9%"></colgroup>';
-  html+='<thead><tr><th>Reported</th><th>House</th><th>Inspector</th><th>Source</th><th>Issue</th><th>Status</th><th>Activity</th></tr></thead><tbody>';
+  html+='<table class="oi-table"><colgroup><col style="width:9%"><col style="width:14%"><col style="width:9%"><col style="width:9%"><col style="width:21%"><col style="width:12%"><col style="width:8%"><col style="width:9%"><col style="width:9%"></colgroup>';
+  html+='<thead><tr><th>Reported</th><th>House</th><th>Inspector</th><th>Source</th><th>Issue</th><th>Status</th><th>Open For</th><th>Last Update</th><th>Activity</th></tr></thead><tbody>';
   var anyOpen=false;
   list.forEach(function(x){
     var safeId='oi'+x.id.replace(/[^a-zA-Z0-9]/g,'');
@@ -5752,6 +6188,7 @@ function renderOpenIssues(){
     var isOpen=_cxOpen.oi===safeId;
     if(isOpen)anyOpen=true;
     var where=x.section||x.location||'';
+    var lu=lastUp[x.id], luDate=lu?esc(oiShortDate(new Date(lu.t).toISOString())):'';
     var dateShort=oiShortDate(x.reportedAt);
     var dateFull=x.reportedAt?fmtDateTime(x.reportedAt):'';
     var act='';
@@ -5766,13 +6203,15 @@ function renderOpenIssues(){
     html+='<td class="c-src"><span class="badge source-badge">'+esc(sourceLabel(x.formType))+'</span></td>';
     html+='<td class="c-item" title="'+esc(x.text||'')+'"><span class="chev chev-m">&#9656;</span>'+esc(x.text||'(no description)');
     if(where)html+='<span class="c-sub">'+esc(where)+'</span>';
-    html+='<span class="oi-m-meta"><b>'+esc(x.property||'')+'</b> &middot; '+esc(dateShort)+(x.reportedByName?' &middot; '+esc(x.reportedByName):'')+' &middot; '+esc(sourceLabel(x.formType))+'</span>';
+    html+='<span class="oi-m-meta"><b>'+esc(x.property||'')+'</b> &middot; '+esc(dateShort)+(x.reportedByName?' &middot; '+esc(x.reportedByName):'')+' &middot; '+esc(sourceLabel(x.formType))+(issueAgeHtml(x)?' &middot; '+issueAgeHtml(x):'')+'<br>'+(lu?'Updated '+luDate+(lu.by?' by '+esc(lu.by):''):'No updates yet')+'</span>';
     html+='</td>';
     html+='<td class="c-st">'+issueStatusBadgeHtml(x)+'</td>';
+    html+='<td class="c-x">'+(issueAgeHtml(x)||'&mdash;')+'</td>';
+    html+='<td class="c-x" title="'+(lu?esc(issueTimelineWhen(lu)+(lu.by?' by '+lu.by:'')):'No updates since it was reported')+'">'+(lu?luDate+'<span class="c-sub" style="padding-left:0">'+esc(lu.by||'')+'</span>':'<span style="color:var(--dark-gray)">None yet</span>')+'</td>';
     html+='<td class="c-act'+(act?'':' empty')+'">'+(act||'<span class="no-photo">&mdash;</span>')+'</td>';
     html+='</tr>';
     // Expanded detail
-    html+='<tr class="oi-exp'+(isOpen?' open':'')+'" id="oi-exp-'+safeId+'"><td colspan="7"><div class="oi-x-grid">';
+    html+='<tr class="oi-exp'+(isOpen?' open':'')+'" id="oi-exp-'+safeId+'"><td colspan="9"><div class="oi-x-grid">';
     // Left: facts, notes, photos
     html+='<div class="oi-x-col">';
     html+='<div class="oi-x-facts">';
@@ -5780,6 +6219,8 @@ function renderOpenIssues(){
     html+='<div><span>Reported</span>'+esc(dateFull||'—')+'</div>';
     html+='<div><span>Inspector</span>'+esc(x.reportedByName||'—')+'</div>';
     html+='<div><span>Source</span>'+esc(sourceLabel(x.formType))+'</div>';
+    if(!issueIsClosed(x))html+='<div><span>Open for</span>'+issueAgeHtml(x)+'</div>';
+    html+='<div><span>Last update</span>'+(lu?esc(issueTimelineWhen(lu))+(lu.by?' by '+esc(lu.by):''):'None yet')+'</div>';
     if(x.section)html+='<div><span>Section</span>'+esc(x.section)+'</div>';
     if(x.location)html+='<div><span>Location</span>'+esc(x.location)+'</div>';
     if(x.category&&x.category!==x.section)html+='<div><span>Category</span>'+esc(x.category)+'</div>';
@@ -5805,6 +6246,7 @@ function renderOpenIssues(){
       '<select id="oi-sel-'+safeId+'" onchange="stageIssueStatusChange(\''+safeId+'\',this.value)">'+
       '<option value="open"'+(st==='open'?' selected':'')+'>Open</option>'+
       '<option value="in_progress"'+(st==='in_progress'?' selected':'')+'>In Progress</option>'+
+      transferredOptionHtml(st)+
       '<option value="resolved"'+(st==='resolved'?' selected':'')+'>Resolved</option>'+
       '<option value="dismissed"'+(st==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'+
       '</select></div>';
@@ -5813,10 +6255,8 @@ function renderOpenIssues(){
       '<textarea id="oi-confirm-note-'+safeId+'" placeholder="Optional note…"></textarea>'+
       '<div class="sc-btns"><button class="sc-confirm" onclick="confirmIssueStatusChange(\''+x.id+'\',\''+safeId+'\')">Confirm</button><button class="sc-cancel" onclick="cancelIssueStatusChange(\''+safeId+'\',\''+st+'\')">Cancel</button></div>'+
       '</div>';
-    html+='<div class="oi-x-lbl">Updates &amp; history ('+updates.length+')</div>';
-    var updHtml='';
-    updates.forEach(function(u){updHtml+='<div class="update-item">'+esc(u.text)+'<div class="u-date">'+esc(u.by)+' &middot; '+esc(u.date)+'</div></div>';});
-    html+='<div class="updates-log">'+(updHtml||'<div style="font-size:12px;color:var(--dark-gray)">No updates yet.</div>')+'</div>';
+    html+=issueSupplyHtml(x);
+    html+='<div class="oi-x-lbl">Updates &amp; history</div>'+issueTimelineHtml(x);
     html+='<div class="add-update-row"><input type="text" id="oi-note-'+safeId+'" placeholder="Add an update&hellip; (e.g. hangers ordered, arriving Friday)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addPropertyIssueUpdate(\''+x.id+'\',\''+safeId+'\');}"><button onclick="addPropertyIssueUpdate(\''+x.id+'\',\''+safeId+'\')">+ Add</button></div>';
     html+=oiNotifyBlockHtml(x,safeId);
     html+='<div style="margin-top:10px"><button type="button" class="invd-close" onclick="oiToggleRow(\''+safeId+'\')">Close issue</button></div>';
@@ -5827,6 +6267,10 @@ function renderOpenIssues(){
   tableEl.innerHTML=html;
   // Forget the open row if it's no longer in the filtered list.
   if(_cxOpen.oi&&!document.getElementById('oi-exp-'+_cxOpen.oi)) delete _cxOpen.oi;
+}
+function oiShowOver30(){
+  document.getElementById('oi-status').value=''; document.getElementById('oi-age').value='r'; document.getElementById('oi-sort').value='oldest';
+  renderOpenIssues();
 }
 // Compact expandable rows (Open Issues, inspection issue lists, Supply Inventory).
 // _cxOpen[group] = the one expanded row id in that list — survives re-renders
@@ -5901,7 +6345,7 @@ function cxIssueListHtml(insp,safeId,mode){
     var photos=normalizePhotoUrls(x.photos,'cxList:'+insp.id+':issue');
     var ups=tied?(tied.updates||[]):[];
     var isOpen=_cxOpen[group]===rid;
-    var statusHtml=isSupply?'<span class="badge b-ok" title="Supply needs are tracked in the Supply Inventory tab.">&#128230; Supply Log</span>':issueStatusBadgeHtml(tied);
+    var statusHtml=isSupply?'<span class="badge b-ok" title="Supply needs are tracked in the Supply Inventory tab.">&#128230; Supply Log</span>':issueStatusBadgeHtml(tied,insp);
     var act='';
     if(photos.length)act+='<span title="'+photos.length+' photo'+(photos.length!==1?'s':'')+'">&#128247; '+photos.length+'</span>';
     if(ups.length)act+='<span title="'+ups.length+' update'+(ups.length!==1?'s':'')+'">&#128172; '+ups.length+'</span>';
@@ -5921,6 +6365,7 @@ function cxIssueListHtml(insp,safeId,mode){
     h+='<div><span>Section / Room</span>'+esc(x.section||'—')+'</div>';
     if(x.charge>0)h+='<div><span>Charge</span><b style="color:var(--red)">$'+Number(x.charge).toFixed(2)+'</b></div>';
     if(tied&&tied.reportedAt)h+='<div><span>Reported</span>'+esc(fmtDateTime(tied.reportedAt))+'</div>';
+    if(tied&&!issueIsClosed(tied))h+='<div><span>Open for</span>'+issueAgeHtml(tied)+'</div>';
     h+='</div>';
     h+='<div class="oi-x-lbl">Item</div><div class="oi-x-text">'+esc(x.text||'(no description)')+'</div>';
     h+='<div class="oi-x-lbl">Inspector\'s note</div>'+(note?'<div class="oi-x-text">'+esc(note)+'</div>':'<div style="font-size:12px;color:var(--dark-gray)">No note.</div>');
@@ -5931,13 +6376,14 @@ function cxIssueListHtml(insp,safeId,mode){
     if(isSupply){
       h+='<div class="oi-x-status">'+statusHtml+'</div><div style="font-size:12px;color:var(--dark-gray)">Tracked in the Supply Inventory tab, not here.</div>';
     } else if(!tied){
-      h+='<div class="oi-x-status">'+statusHtml+'</div><div style="font-size:12px;color:var(--dark-gray)">No tracked follow-up record for this item (saved before individual issue tracking existed), so it can\'t be updated.</div>';
+      h+='<div class="oi-x-status">'+statusHtml+'</div>'+untrackedReviewHtml(insp,xKey);
     } else if(mode==='seasonal'){
       var issSafeId=safeId+'_'+xi;
       h+='<div class="oi-x-status">'+statusHtml+
         '<select id="sea-sel-'+issSafeId+'" onchange="stageSeasonalIssueStatusChange(\''+issSafeId+'\',this.value)">'+
         '<option value="open"'+(tied.status==='open'||!tied.status?' selected':'')+'>Open</option>'+
         '<option value="in_progress"'+(tied.status==='in_progress'?' selected':'')+'>In Progress</option>'+
+        transferredOptionHtml(tied.status)+
         '<option value="resolved"'+(tied.status==='resolved'?' selected':'')+'>Resolved</option>'+
         '<option value="dismissed"'+(tied.status==='dismissed'?' selected':'')+'>Dismissed / Not an Issue</option>'+
         '</select></div>';
@@ -5946,13 +6392,14 @@ function cxIssueListHtml(insp,safeId,mode){
         '<textarea id="sea-confirm-note-'+issSafeId+'" placeholder="Optional note…"></textarea>'+
         '<div class="sc-btns"><button class="sc-confirm" onclick="confirmSeasonalIssueStatusChange(\''+tied.id+'\',\''+issSafeId+'\')">Confirm</button><button class="sc-cancel" onclick="cancelSeasonalIssueStatusChange(\''+issSafeId+'\',\''+(tied.status||'open')+'\')">Cancel</button></div>'+
         '</div>';
-      h+='<div class="oi-x-lbl">Updates &amp; history ('+ups.length+')</div>'+cxUpdatesHtml(ups);
+      h+=issueSupplyHtml(tied);
+      h+='<div class="oi-x-lbl">Updates &amp; history</div>'+issueTimelineHtml(tied);
       h+='<div class="add-update-row"><input type="text" id="sea-note-'+issSafeId+'" placeholder="Add an update&hellip;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addSeasonalIssueUpdate(\''+tied.id+'\',\''+issSafeId+'\');}"><button onclick="addSeasonalIssueUpdate(\''+tied.id+'\',\''+issSafeId+'\')">+ Add</button></div>';
     } else {
       h+='<div class="oi-x-status">'+statusHtml+'<button class="view-in-openissues-btn" style="margin-left:0" data-prop="'+esc(insp.property||'')+'" onclick="jumpToOpenIssues(this.getAttribute(\'data-prop\'))">Manage in Open Issues &rarr;</button></div>';
       if(tied.resolvedAt&&tied.status==='resolved')h+='<div style="font-size:12px;color:var(--dark-gray)">Resolved '+esc(fmtDateTime(tied.resolvedAt))+(tied.resolvedBy?' by '+esc(tied.resolvedBy):'')+'</div>';
       if(tied.dismissedAt&&tied.status==='dismissed')h+='<div style="font-size:12px;color:var(--dark-gray)">Dismissed '+esc(fmtDateTime(tied.dismissedAt))+(tied.dismissedBy?' by '+esc(tied.dismissedBy):'')+(tied.dismissalNote?' — '+esc(tied.dismissalNote):'')+'</div>';
-      h+='<div class="oi-x-lbl">Updates &amp; history ('+ups.length+')</div>'+cxUpdatesHtml(ups);
+      h+='<div class="oi-x-lbl">Updates &amp; history</div>'+issueTimelineHtml(tied);
     }
     h+='<div style="margin-top:10px"><button type="button" class="invd-close" onclick="cxToggle(\''+group+'\',\''+rid+'\')">Close item</button></div>';
     h+='</div></div></td></tr>';
@@ -6002,6 +6449,8 @@ function confirmIssueStatusChange(docId,safeId){
 // Spot Check issue, mirrors the status back onto its own inspections doc
 // (syncSpotCheckMirror) so the two records never visibly disagree. ──
 function setPropertyIssueStatus(docId,newStatus,note){
+  // Only Transfer to Supplies sets this status, because it also creates the request.
+  if(newStatus==='transferred'){ renderIssueViews(); return; }
   var iss=propIssueById(docId);
   var prevStatus=iss?(iss.status||'open'):'open';
   var nowIso=new Date().toISOString();
@@ -6014,7 +6463,7 @@ function setPropertyIssueStatus(docId,newStatus,note){
   patch.statusHistory=firebase.firestore.FieldValue.arrayUnion(historyEntry);
   var noteEntry=null;
   if(note){
-    noteEntry={text:note,by:byName,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+    noteEntry=newIssueUpdate(note);
     patch.updates=firebase.firestore.FieldValue.arrayUnion(noteEntry);
   }
   db.collection('property_issues').doc(docId).update(patch).then(function(){
@@ -6029,6 +6478,7 @@ function setPropertyIssueStatus(docId,newStatus,note){
     syncSpotCheckMirror(iss);
     syncInspectionResolution(iss);
     renderOpenIssues();
+    renderSupplyReqs();
     renderQCLog();
     renderInspLog();
     // My Houses has its own editable copy of this same issue's row (see
@@ -6046,8 +6496,7 @@ function addPropertyIssueUpdate(docId,safeId){
   var input=document.getElementById('oi-note-'+safeId);
   var text=(input.value||'').trim();
   if(!text)return;
-  var now=new Date();
-  var entry={text:text,by:currentUser.name,date:now.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+  var entry=newIssueUpdate(text);
   db.collection('property_issues').doc(docId).update({updates:firebase.firestore.FieldValue.arrayUnion(entry)}).then(function(){
     var iss=propIssueById(docId);
     if(iss){ if(!iss.updates)iss.updates=[]; iss.updates.push(entry); }
@@ -6248,8 +6697,7 @@ function addSeasonalIssueUpdate(docId,issSafeId){
   var input=document.getElementById('sea-note-'+issSafeId);
   var text=(input.value||'').trim();
   if(!text)return;
-  var now=new Date();
-  var entry={text:text,by:currentUser.name,date:now.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
+  var entry=newIssueUpdate(text);
   db.collection('property_issues').doc(docId).update({updates:firebase.firestore.FieldValue.arrayUnion(entry)}).then(function(){
     var iss=propIssueById(docId);
     if(iss){ if(!iss.updates)iss.updates=[]; iss.updates.push(entry); }
@@ -6269,7 +6717,13 @@ function addSeasonalIssueUpdate(docId,issSafeId){
 function syncSpotCheckMirror(iss){
   if(!iss||iss.formType!=='spot_check'||!iss.sourceInspectionId)return;
   var insp=_insp.find(function(x){return x.id===iss.sourceInspectionId;});
-  if(!insp)return;
+  if(!insp){
+    db.collection('inspections').doc(iss.sourceInspectionId).get().then(function(d){ if(d.exists) mirrorSpotCheckStatus(iss,Object.assign({id:d.id},d.data())); }).catch(function(){});
+    return;
+  }
+  mirrorSpotCheckStatus(iss,insp);
+}
+function mirrorSpotCheckStatus(iss,insp){
   // New-format multi-issue Spot Checks (insp.issues present) don't mirror status onto
   // the inspections doc at all — exactly like every other multi-issue source (QC
   // Check, Check-In, etc.), each issue's live status is read directly from its own
@@ -6304,7 +6758,17 @@ function syncInspectionResolution(iss){
   // trusting the partial local lists. Falls back to the local lists if offline.
   var insp=_insp.find(function(x){return x.id===inspId;})
     || (_seasonalAll||[]).find(function(x){return x.id===inspId;});
-  if(!insp)return;
+  // 2026-12-24: issues of any age can be updated now, so the report may not be loaded.
+  // Its resolved flag is kept right, but no "House is ready" email goes out for a stay
+  // that is long over.
+  if(!insp){
+    db.collection('inspections').doc(inspId).get().then(function(d){
+      if(!d.exists)return;
+      var old=Object.assign({id:d.id,_notLoaded:true},d.data());
+      return db.collection('property_issues').where('sourceInspectionId','==',inspId).get().then(function(snap){applyInspectionResolution(old,snapRows(snap));});
+    }).catch(function(e){console.warn('[ISSUES] older report not updated',e);});
+    return;
+  }
   db.collection('property_issues').where('sourceInspectionId','==',inspId).get().then(function(snap){
     return snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
   }).catch(function(){
@@ -6322,14 +6786,14 @@ function applyInspectionResolution(insp,tied){
   // readyFlipFields(): a Not Ready Check-In/Back-to-Back whose last issue just closed
   // becomes Ready — record when/by whom, then send the "House is ready" email once
   // the flip is saved (no-op for every other case, incl. Check-Out/QC/Spot Check).
-  var flip=readyFlipFields(insp,allClosed);
+  var flip=insp._notLoaded?{}:readyFlipFields(insp,allClosed);
   db.collection('inspections').doc(insp.id).update(Object.assign({resolved:allClosed},flip)).then(function(){
     insp.resolved=allClosed; Object.assign(insp,flip);
     [_insp,_seasonalAll||[]].forEach(function(arr){ var twin=arr.find(function(x){return x.id===insp.id;}); if(twin&&twin!==insp){ twin.resolved=allClosed; Object.assign(twin,flip); } });
     renderQCLog();
     renderInspLog();
     renderSeasonal();
-    if(allClosed) sendReadyEmailIfNeeded(insp.id);
+    if(allClosed&&!insp._notLoaded) sendReadyEmailIfNeeded(insp.id);
   }).catch(function(){});
 }
 // "House is ready" email — per-file settings for the shared block below. Same
@@ -6421,7 +6885,7 @@ function buildReadyEmail(d, tracked) {
   if (!list.length) {
     body += '\nNo issues found. All checked items passed.\n';
   } else {
-    var labels = { open: 'Open', in_progress: 'In Progress', resolved: 'Resolved', dismissed: 'Dismissed / Not an Issue' };
+    var labels = { open: 'Open', in_progress: 'In Progress', transferred: 'Transferred to Supplies', resolved: 'Resolved', dismissed: 'Dismissed / Not an Issue' };
     var bySec = {}, order = [];
     list.forEach(function(it) {
       var sec = it.section || 'Other';
@@ -6845,7 +7309,7 @@ function renderSupplyReqs(){
     html+='<td class="c-insp" title="'+esc(x.inspector||'')+'">'+esc(x.inspector||'—')+'</td>';
     html+='<td class="c-src"><span class="badge source-badge">'+esc(supplyReqSourceLabel(x))+'</span></td>';
     html+='<td class="c-item" title="'+esc(itemsText)+'"><span class="chev chev-m">&#9656;</span>'+(x.noneNeeded?'<em>'+esc(itemsText)+'</em>':esc(itemsText));
-    html+='<span class="c-sub">'+(x.noneNeeded?'Inventory completed':items.length+' item'+(items.length!==1?'s':''))+(note?' &middot; &#128172; '+esc(note):'')+'</span>';
+    html+='<span class="c-sub">'+(x.noneNeeded?'Inventory completed':items.length+' item'+(items.length!==1?'s':''))+(x.priority&&x.priority!=='Normal'?' &middot; '+esc(x.priority)+' priority':'')+(note?' &middot; &#128172; '+esc(note):'')+'</span>';
     html+='<span class="oi-m-meta"><b>'+esc(x.property||'')+'</b> &middot; '+esc(dateShort)+(x.inspector?' &middot; '+esc(x.inspector):'')+' &middot; '+esc(supplyReqSourceLabel(x))+'</span></td>';
     html+='<td class="c-st">'+supplyStatusBadgeHtml(x.status)+'</td>';
     html+='<td class="c-act'+(act?'':' empty')+'">'+(act||'<span class="no-photo">&mdash;</span>')+'</td>';
@@ -6857,6 +7321,7 @@ function renderSupplyReqs(){
     html+='<div><span>Submitted</span>'+esc(dateFull||'—')+'</div>';
     html+='<div><span>Inspector</span>'+esc(x.inspector||'—')+'</div>';
     html+='<div><span>Source</span>'+esc(supplyReqSourceLabel(x))+'</div>';
+    if(x.priority)html+='<div><span>Priority</span>'+esc(x.priority)+'</div>';
     if(x.lastUpdatedAt)html+='<div><span>Last updated</span>'+esc(fmtDateTime(x.lastUpdatedAt))+(x.lastUpdatedBy?' by '+esc(x.lastUpdatedBy):'')+'</div>';
     html+='</div>';
     html+='<div class="oi-x-lbl">Supplies &amp; quantities ('+items.length+')</div>';
@@ -6868,6 +7333,7 @@ function renderSupplyReqs(){
     } else { html+='<div style="font-size:12px;color:var(--dark-gray)">No items listed.</div>'; }
     html+='<div class="oi-x-lbl">Notes</div>'+(note?'<div class="oi-x-text">'+esc(note)+'</div>':'<div style="font-size:12px;color:var(--dark-gray)">No notes.</div>');
     html+='<div class="oi-x-lbl">Photos ('+xPhotos.length+')</div>'+cxPhotosHtml(safeId,xPhotos,(x.property||'')+' — supplies');
+    html+=supplyIssueHtml(x);
     html+='</div>';
     // Right: status, history, Track note
     html+='<div class="oi-x-col"><div class="oi-x-lbl">Status</div>';
@@ -6905,6 +7371,7 @@ function buildTrackNoteText(x){
     lines.push('Supplies Requested:');
     x.items.forEach(function(it){ lines.push('  - '+it.name+(it.qty?' (Qty needed: '+it.qty+')':'')); });
   }
+  if(x.priority) lines.push('Priority: '+x.priority);
   if((x.notes||'').trim()) lines.push('Notes: '+x.notes.trim());
   lines.push('Status: '+(SUPPLY_STATUS_DISPLAY_NAMES[normalizeSupplyStatus(x.status)]||'Needs Shopping'));
   return lines.join('\n');
@@ -6972,7 +7439,14 @@ function setSupplyRequestStatus(docId,newStatus,note){
     noteEntry={text:note,by:byName,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})};
     patch.updates=firebase.firestore.FieldValue.arrayUnion(noteEntry);
   }
-  db.collection('supply_requests').doc(docId).update(patch).then(function(){
+  // A request that came from an issue logs the change on the issue too, in the same save.
+  var linked=req&&req.sourceIssueId?propIssueById(req.sourceIssueId):null;
+  var linkEntry=req&&req.sourceIssueId?newIssueUpdate('Supply request marked '+newStatus+(note?': '+note:'')):null;
+  var batch=db.batch();
+  batch.update(db.collection('supply_requests').doc(docId),patch);
+  if(linkEntry) batch.update(db.collection('property_issues').doc(req.sourceIssueId),{updates:firebase.firestore.FieldValue.arrayUnion(linkEntry)});
+  batch.commit().then(function(){
+    if(linked&&linkEntry){ if(!linked.updates)linked.updates=[]; linked.updates.push(linkEntry); }
     if(req){
       req.status=newStatus; req.lastUpdatedAt=nowIso; req.lastUpdatedBy=byName;
       if(!req.statusHistory)req.statusHistory=[];
@@ -6981,6 +7455,7 @@ function setSupplyRequestStatus(docId,newStatus,note){
     }
     showToast('Supply request marked '+(SUPPLY_STATUS_DISPLAY_NAMES[newStatus]||newStatus));
     renderSupplyReqs();
+    if(linkEntry){ renderOpenIssues(); renderSeasonal(); }
     // My Houses has its own editable copy of this same request's row (see
     // myHousesSupplySectionHtml()) -- re-render so a change made from either
     // screen is reflected in both immediately.
