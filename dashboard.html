@@ -160,6 +160,24 @@ tr:hover td{background:#fafbfe}
 .tr-ph label{position:relative;cursor:pointer}
 .tr-ph img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1.5px solid var(--mid-gray);display:block}
 .tr-ph input{position:absolute;top:4px;left:4px}
+.hist-note{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:#EEF3FA;font-size:12.5px;color:var(--dark-gray)}
+.hist-note.err{background:var(--orange-light);color:var(--text)}
+.hist-note button{margin-left:6px;border:1px solid currentColor;background:white;border-radius:6px;padding:3px 9px;font-weight:700;font-size:12px;cursor:pointer}
+.b-draft{background:#FFF4D6;color:#7A5200;border:1px dashed #D9A400}
+#il-drafts{padding:12px 16px;border:1.5px dashed #D9A400;margin-bottom:14px}
+#il-drafts summary{cursor:pointer;font-size:13.5px}
+.dr-scroll{max-height:300px;overflow:auto}
+#draftOverlay .train-modal-box{width:760px}
+.dv-banner{background:#FFF4D6;border:1px dashed #D9A400;color:#5C3E00;border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:12px}
+.dv-banner.done{background:var(--light-blue);border:none;color:var(--navy);margin:0}
+.dv-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid var(--mid-gray);font-size:13px}
+.dv-row .badge{flex-shrink:0}
+.dv-n{font-size:12.5px;color:var(--dark-gray);margin-top:3px}
+.dv-un{font-size:11.5px;color:var(--dark-gray);white-space:nowrap}
+.dv-sec{border:1px solid var(--mid-gray);border-radius:8px;padding:0 12px;margin-bottom:6px}
+.dv-sec summary{cursor:pointer;padding:9px 0;font-weight:700;font-size:13px;color:var(--navy)}
+.dv-sec summary span{font-weight:400;color:var(--dark-gray);font-size:12px}
+.sv-earlier{display:block;width:100%;text-align:left;margin-top:12px;background:var(--orange-light);border:none;border-radius:8px;padding:9px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--text)}
 .view-in-openissues-btn{background:none;border:1.5px solid var(--blue);color:var(--blue);border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;margin-left:8px}
 /* INSPECTION LOG — expandable issue details */
 .details-btn{display:inline-flex;align-items:center;gap:4px;background:var(--red-light);border:1.5px solid #F5B7B1;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--red);cursor:pointer}
@@ -838,6 +856,7 @@ table.mn-tasks th{position:static}
       </div>
     </div>
 
+    <div class="hist-note" id="histNote" role="status" style="display:none"></div>
     <!-- INSPECTION LOG -->
     <div class="tab-panel active" id="tab-insplog">
       <div class="stats-row stats-row-compact">
@@ -846,6 +865,7 @@ table.mn-tasks th{position:static}
         <div class="stat-card navy"><div class="stat-num" id="sl-week">—</div><div class="stat-lbl">This Week</div></div>
         <div class="stat-card orange"><div class="stat-num" id="sl-props">—</div><div class="stat-lbl">Properties Inspected</div></div>
       </div>
+      <div class="card" id="il-drafts" style="display:none"></div>
       <div class="card">
         <div class="card-hdr">
           <div><div class="card-title">Check-Ins/Check-Outs Log</div><div class="card-sub">All submitted Check-In / Check-Out inspections — auto-populated from the app. QC, Kitchen, Linen, Spring, and Fall inspections have their own separate logs.</div></div>
@@ -853,7 +873,7 @@ table.mn-tasks th{position:static}
           <div class="filters">
             <select id="il-type" onchange="renderInspLog()"><option value="">All Types</option><option value="checkin_summer">Check In Summer</option><option value="checkin_winter">Check In Winter</option><option value="checkout_summer">Check Out Summer</option><option value="checkout_winter">Check Out Winter</option><option value="b2b_summer">Check-out/Check-in Summer</option><option value="b2b_winter">Check-out/Check-in Winter</option></select>
             <select id="il-days" onchange="renderInspLog()"><option value="0">All Time</option><option value="3">Last 3 Days</option><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="90">Last 90 Days</option></select>
-            <input id="il-prop" oninput="renderInspLog()" placeholder="🔍 Property…" style="width:170px">
+            <input id="il-prop" oninput="lazyRender('renderInspLog')" placeholder="🔍 Property…" style="width:170px">
             <select id="il-insp" onchange="renderInspLog()"><option value="">All Inspectors</option></select>
             <select id="il-mgr" onchange="renderInspLog()"><option value="">All Operations Contacts</option></select>
             <select id="il-src" onchange="renderInspLog()" title="Booking source of the reservation that checked out (from Track)"><option value="">All Bookings</option><option value="airbnb">Airbnb Checkouts</option></select>
@@ -874,7 +894,7 @@ table.mn-tasks th{position:static}
       </div>
       <div class="card">
         <div class="card-hdr">
-          <div><div class="card-title">⏳ Unfinished Inspections</div><div class="card-sub">Inspections started in the app but never submitted — they don't show anywhere else in the Mothership until they're submitted. Use Sort, or click the Started / Last Saved headers, to change the order; red rows haven't been saved in 12+ hours. View only.</div></div>
+          <div><div class="card-title">⏳ Unfinished Inspections</div><div class="card-sub">Inspections started in the app but never submitted — they aren't counted as completed anywhere until they're submitted. Click Review draft to see the answers, notes and photos saved so far; this list updates by itself. Use Sort, or click the Started / Last Saved headers, to change the order; red rows haven't been saved in 12+ hours. View only.</div></div>
           <div class="spacer"></div>
           <div class="filters">
             <select id="un-type" onchange="renderUnfinished()"><option value="">All Types</option></select>
@@ -990,8 +1010,9 @@ table.mn-tasks th{position:static}
           <div class="filters">
             <select id="si-season" onchange="renderSeasonal()"><option value="">All Seasons</option><option value="spring">Spring</option><option value="fall">Fall</option><option value="kitchen_inv">Kitchen Inv</option><option value="linen_inv">Linen Inv</option></select>
             <select id="si-days" onchange="renderSeasonal()"><option value="0">All Time</option><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="90">Last 90 Days</option></select>
-            <input id="si-prop" oninput="renderSeasonal()" placeholder="🔍 Property…" style="width:170px">
+            <input id="si-prop" oninput="lazyRender('renderSeasonal')" placeholder="🔍 Property…" style="width:170px">
             <select id="si-mgr" onchange="renderSeasonal()"><option value="">All Operations Contacts</option></select>
+            <select id="si-open" onchange="renderSeasonal()" aria-label="Issues"><option value="">All Reports</option><option value="open">With Open Issues</option></select>
           </div>
         </div>
         <div class="tbl-wrap"><div id="seasonalTable"><div class="loading">Loading…</div></div></div>
@@ -1247,6 +1268,13 @@ table.mn-tasks th{position:static}
       <div class="train-modal-label">Training History</div>
       <div id="trainModalHistory"></div>
     </div>
+  </div>
+</div>
+<!-- REVIEW A DRAFT INSPECTION (view only) -->
+<div class="train-modal-overlay" id="draftOverlay" onclick="if(event.target===this)closeDraftView()">
+  <div class="train-modal-box" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+    <div class="train-modal-hdr"><div class="train-modal-title" id="draftTitle">Draft inspection</div><button class="train-modal-close" onclick="closeDraftView()" title="Close">&#10005;</button></div>
+    <div class="train-modal-body" id="draftBody"></div>
   </div>
 </div>
 <!-- TRANSFER ISSUE TO SUPPLIES -->
@@ -1668,6 +1696,64 @@ function showApp(){
   loadComplaints();
 }
 
+// ═══ STANDING RULE: NEVER LOSE HISTORY (Yadira, 2026-12-28) ══════════════════
+// Submitted inspections, unresolved issues, needed supplies and unfinished drafts
+// must stay visible and usable however old they are and whatever season it is.
+// A read may be split into pages to load fast, but it must then keep going until it
+// has everything, and must say so on screen if it couldn't. Never add a bare
+// .limit() to `inspections`, `drafts`, or unresolved `property_issues` /
+// "Needs Shopping" `supply_requests`. Nothing is closed because of its age.
+// Why: the newest-500 limit that used to be here hid 528 of 1,028 inspections
+// (everything before Nov 7, 2026), Peaks and Pines' Fall walkthrough among them.
+// ══════════════════════════════════════════════════════════════════════════════
+var INSP_PAGE=500, _inspCursor=null, _olderRun=0;
+function olderSig(list){return list.map(function(i){return i.id+(i.resolved?1:0)+(i.overallStatus||'')+(i.updates||[]).length+'.'+(i.postSubmitNotes||[]).length;}).join();}
+function setHistNote(state){
+  var el=document.getElementById('histNote'); if(!el) return;
+  el.className='hist-note'+(state==='error'?' err':'');
+  el.style.display=state?'':'none';
+  el.innerHTML=state==='error'
+    ?'&#9888;&#65039; Older inspections didn\'t load, so lists only go back to '+esc(oiShortDate(_inspCursor.data().submittedAt))+'. Nothing is lost. <button type="button" onclick="loadOlderInspections()">Try again</button>'
+    :'Loading older inspections&hellip;';
+}
+// The newest page shows right away; this reads every page after it.
+function loadOlderInspections(){
+  if(!_inspCursor){setHistNote('');return Promise.resolve();}
+  var run=++_olderRun, first=_inspCursor, cut=first.data().submittedAt, older=[];
+  setHistNote('loading');
+  function page(cur){
+    return db.collection('inspections').orderBy('submittedAt','desc').startAfter(cur).limit(INSP_PAGE).get().then(function(snap){
+      older=older.concat(snapRows(snap));
+      if(snap.docs.length===INSP_PAGE) return page(snap.docs[snap.docs.length-1]);
+    });
+  }
+  return page(first).then(function(){
+    if(run!==_olderRun) return;
+    var ids={}; older.forEach(function(i){ids[i.id]=1;});
+    var was=olderSig(_insp.filter(function(i){return ids[i.id]||i.submittedAt<cut;}));
+    _insp=_insp.filter(function(i){return !ids[i.id]&&i.submittedAt>=cut;}).concat(older);
+    setHistNote('');
+    if(olderSig(older)===was) return;
+    whenNotTyping(function(){fillInspectorFilter();renderAll();ensureLoggedIssueRecords();});
+  }).catch(function(e){
+    if(run!==_olderRun) return;
+    console.error('[HISTORY] older inspections not loaded',e);
+    setHistNote('error');
+  });
+}
+// A background redraw waits while someone is typing a note, so it can't wipe it.
+function whenNotTyping(fn,n){
+  var a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value&&a.closest('.tbl-wrap,.mh-card')&&(n||0)<600){setTimeout(function(){whenNotTyping(fn,(n||0)+1);},1000);return;}
+  fn();
+}
+var _lazyT={};
+function lazyRender(f){clearTimeout(_lazyT[f]);_lazyT[f]=setTimeout(function(){window[f]();},220);}
+function fillInspectorFilter(){
+  var names=[];
+  _insp.forEach(function(i){if(CHECKIN_CHECKOUT_TYPES.indexOf(i.formType)!==-1&&i.inspector&&names.indexOf(i.inspector)===-1)names.push(i.inspector);});
+  fillSelectKeep('il-insp','All Inspectors',names);
+}
 // ── LOAD DATA ─────────────────────────────────────────────────────────────────
 // Returns a single Promise that resolves only once every collection this Dashboard
 // depends on (inspections, trainings, property_issues) has actually been (re)read
@@ -1676,8 +1762,13 @@ function showApp(){
 // only ever updated after a real, successful reload, never a locally-cached
 // no-op or a partially-failed one.
 function loadData(){
-  var pInsp=db.collection('inspections').orderBy('submittedAt','desc').limit(500).get().then(function(snap){
-    _insp=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+  // First page only, so the screen fills fast. loadOlderInspections() reads the rest.
+  var pInsp=db.collection('inspections').orderBy('submittedAt','desc').limit(INSP_PAGE).get().then(function(snap){
+    var fresh=snapRows(snap), ids={}; fresh.forEach(function(i){ids[i.id]=1;});
+    _olderRun++; _inspCursor=snap.docs.length===INSP_PAGE?snap.docs[snap.docs.length-1]:null;
+    // On Refresh, older inspections already on screen stay there while they're re-read.
+    var cut=_inspCursor?_inspCursor.data().submittedAt:null;
+    _insp=fresh.concat(cut?_insp.filter(function(i){return !ids[i.id]&&i.submittedAt<=cut;}):[]);
     // [PHOTO-DEBUG] Summarize exactly what photo data came back from Firestore
     // for the most recent inspections, so a "photos missing on Dashboard"
     // report can be diagnosed from the console without guessing.
@@ -1687,9 +1778,7 @@ function loadData(){
       console.log('[PHOTO-DEBUG] Inspection photo data', {id:i.id, property:i.property, submittedAt:i.submittedAt, photoUrls:i.photoUrls, photoCount:i.photoCount, photoUploadFailCount:i.photoUploadFailCount, hasItemPhotos:!!i.itemPhotos});
     });
     // Populate inspector dropdown — scoped to Check-In/Check-Out inspections, matching the Check-Ins/Check-Outs Log itself
-    var seen={}, opts='<option value="">All Inspectors</option>';
-    _insp.forEach(function(i){if(CHECKIN_CHECKOUT_TYPES.indexOf(i.formType)!==-1&&i.inspector&&!seen[i.inspector]){seen[i.inspector]=1;opts+='<option value="'+esc(i.inspector)+'">'+esc(i.inspector)+'</option>';}});
-    document.getElementById('il-insp').innerHTML=opts;
+    fillInspectorFilter();
   });
   var pTrain=db.collection('trainings').get().then(function(snap){
     var t={}; snap.docs.forEach(function(d){t[d.id]=d.data();}); _trainings=t;
@@ -1716,6 +1805,7 @@ function loadData(){
     _seasonIssueCache={}; _seasonIssueLoaded={};
     renderAll();
     ensureLoggedIssueRecords();
+    loadOlderInspections();
     openDeepLinkedIssue();
     renderTraining();
     // Start the heavy background reads only once the main pages are on screen,
@@ -2421,7 +2511,7 @@ function openIssueById(id){
     (known?Promise.resolve(known):db.collection('inspections').doc(x.sourceInspectionId||'-').get().then(function(s){return s.exists?Object.assign({id:s.id},s.data()):null;})).then(function(insp){
       if(!insp||SEASONAL_TYPES.indexOf(insp.formType)===-1){showToast('This issue\'s report could not be found');return;}
       if(!_insp.some(function(i){return i.id===insp.id;})) _insp.push(insp);
-      setSel('si-season',''); setSel('si-days','0'); setSel('si-mgr','');
+      setSel('si-season',''); setSel('si-days','0'); setSel('si-mgr',''); setSel('si-open','');
       document.getElementById('si-prop').value=insp.property||'';
       var sid=insp.id.replace(/[^a-zA-Z0-9]/g,'');
       var xi=(insp.issues||[]).findIndex(function(q,qi){return (q.key||('legacyidx_'+qi))===x.sourceIssueKey;});
@@ -2682,9 +2772,13 @@ function maintNotesPhotosHtml(insp){
   html+='</div>';
   return html;
 }
+var _tieIdx={arr:null,len:-1,map:{}};
 function findTiedIssue(inspId,issueKey){
-  return _propIssues.find(function(p){return p.sourceInspectionId===inspId&&p.sourceIssueKey===issueKey;})
-    || _seasonIssueCache[inspId+'|'+issueKey];
+  if(_tieIdx.arr!==_propIssues||_tieIdx.len!==_propIssues.length){
+    var m={}; _propIssues.forEach(function(p){var k=p.sourceInspectionId+'|'+p.sourceIssueKey; if(!m[k])m[k]=p;});
+    _tieIdx={arr:_propIssues,len:_propIssues.length,map:m};
+  }
+  return _tieIdx.map[inspId+'|'+issueKey]||_seasonIssueCache[inspId+'|'+issueKey];
 }
 // 2026-11-11: _propIssues holds only the newest 1000 issue records, so issues from
 // earlier in a season can look "untracked". The Seasonal Dashboard loads the issue
@@ -4037,6 +4131,7 @@ function setProductivityContactFilter(name){
 }
 
 function renderInspLog(){
+  renderLogDrafts();
   var type=document.getElementById('il-type').value;
   var days=parseInt(document.getElementById('il-days').value)||0;
   var prop=(document.getElementById('il-prop').value||'').toLowerCase();
@@ -4182,6 +4277,7 @@ function renderSeasonal(){
   var days=parseInt(document.getElementById('si-days').value)||0;
   var prop=(document.getElementById('si-prop').value||'').toLowerCase();
   var mgrF=document.getElementById('si-mgr').value;
+  var siOpenF=document.getElementById('si-open').value;
   var seasonTypes=['spring','fall','kitchen_inv','linen_inv'];
   var list=filterDays(_insp,days).filter(function(i){
     if(!seasonTypes.includes(i.formType))return false;
@@ -4191,6 +4287,7 @@ function renderSeasonal(){
       var siMgrRec=PROPERTIES.find(function(p){return p.name===i.property;});
       if(!contactMatches(siMgrRec?siMgrRec.manager:'',mgrF)) return false;
     }
+    if(siOpenF&&!openIssueCount(i)) return false;
     return true;
   });
   if(!list.length){document.getElementById('seasonalTable').innerHTML='<div class="empty">No seasonal inspections found</div>';return;}
@@ -5365,18 +5462,221 @@ function currentSeasonInfo(now){
   return {type:type,start:start,startLabel:startLabel,label:(TYPE_LABELS[type]||type)+' '+start.getFullYear()};
 }
 
-function loadUnfinishedExtras(){
-  var season=currentSeasonInfo();
-  var pD=db.collection('drafts').orderBy('savedAt','desc').limit(500).get().then(function(snap){
-    _drafts=snap.docs.map(function(d){return Object.assign({},d.data(),{_docId:d.id});});
-    _draftsLoaded=true; _draftsError=null;
-  }).catch(function(e){
-    console.warn('[UNFINISHED] could not read drafts',e);
-    _draftsLoaded=true; _draftsError=e||{};
+function loadUnfinishedExtras(){ return startDraftListener(); }
+// ── LIVE DRAFTS (2026-12-28) ─────────────────────────────────────────────────
+// Read-only. The listener keeps drafts matching what the app last saved, without
+// pressing Refresh. When a draft goes away because it was submitted, its finished
+// inspection (same id, insp_<draft id>) is read and takes its place in the log.
+// Drafts never enter _insp, so no inspection count or statistic includes them.
+var _draftsUnsub=null, _draftMap={}, _draftsT=null;
+function startDraftListener(){
+  if(_draftsUnsub) return Promise.resolve();
+  return new Promise(function(done){
+    var first=true;
+    _draftsUnsub=db.collection('drafts').onSnapshot(function(snap){
+      if(first) _draftMap={};
+      snap.docChanges().forEach(function(c){
+        var was=_draftMap[c.doc.id];
+        if(c.type==='removed'){ delete _draftMap[c.doc.id]; if(!first&&was) setTimeout(function(){pullSubmitted(was.id,0);},3000); }
+        else _draftMap[c.doc.id]=Object.assign({},c.doc.data(),{_docId:c.doc.id});
+      });
+      _drafts=Object.keys(_draftMap).map(function(k){return _draftMap[k];}).sort(function(a,b){return (Number(b.savedAt)||0)-(Number(a.savedAt)||0);});
+      _draftsLoaded=true; _draftsError=null;
+      if(first){first=false;done();} 
+      draftsChanged();
+    },function(e){
+      console.warn('[UNFINISHED] could not read drafts',e);
+      _draftsUnsub=null; _draftsLoaded=true; _draftsError=e||{};
+      done(); draftsChanged();
+    });
   });
-  // The "missing" list's own season query was folded into loadSeasonalAll()
-  // (2026-11-11): it was downloading every Fall inspection a second time.
-  return pD;
+}
+function draftsChanged(){
+  clearTimeout(_draftsT);
+  _draftsT=setTimeout(function(){
+    renderUnfinished(); renderLogDrafts(); refreshDraftView();
+    if(seaTabActive('tab-seadash')) renderSeaDash();
+    try{updateNavBadges();}catch(e){}
+  },700);
+}
+function pullSubmitted(draftId,n){
+  var id='insp_'+draftId;
+  db.collection('inspections').doc(id).get().then(function(d){
+    if(!d.exists){ if(n<2) setTimeout(function(){pullSubmitted(draftId,n+1);},10000); return; }
+    return db.collection('property_issues').where('sourceInspectionId','==',id).get().then(function(s){
+      snapRows(s).forEach(putPropIssue); _seasonIssueLoaded[id]=true;
+      return db.collection('supply_requests').doc('supplyreq_'+id).get();
+    }).then(function(s){
+      if(s.exists&&!_supplyReqs.some(function(r){return r.id===s.id;})) _supplyReqs.unshift(Object.assign({id:s.id},s.data()));
+      var rec=Object.assign({id:id},d.data());
+      [_insp,_seasonalAll||[]].forEach(function(l){
+        if(l!==_insp&&SEASONAL_TYPES.indexOf(rec.formType)===-1) return;
+        var i=l.findIndex(function(x){return x.id===id;}); if(i===-1) l.unshift(rec); else l[i]=rec;
+      });
+      whenNotTyping(function(){fillInspectorFilter();renderAll();renderLogDrafts();refreshDraftView();});
+    });
+  }).catch(function(e){console.warn('[DRAFTS] submitted inspection not read yet',e);});
+}
+// The Track reservation(s) a draft is for. Uses what the app saved with the draft
+// (the home's stays when it was last opened), else the home's current stays.
+function draftReservations(d){
+  var out=[], b2b=/^b2b/.test(d.formType), p=PROPERTIES.find(function(x){return x.name===draftPropName(d);});
+  var tk=(d.selectedProp&&d.selectedProp.track)||(p&&p.track)||null;
+  var day=(d.info&&/^\d{4}-\d{2}-\d{2}$/.test(d.info.date||''))?d.info.date:'';
+  if(!day) return out;
+  if(b2b||/^checkout/.test(d.formType)){
+    var s=tk&&tk.lastDeparture;
+    if(!(s&&s.departure<=day&&s.departure>=ymdMinusDays(day,CHECKOUT_MATCH_DAYS))) s=checkoutReservation({formType:d.formType,date:day,property:draftPropName(d)});
+    if(s) out.push({label:'Departing',s:s});
+  }
+  if(b2b||/^checkin/.test(d.formType)){
+    // With nothing saved on the draft, today's Track data only counts if it's close to
+    // the inspection date. An old draft must not show some later guest.
+    var own=!!(d.selectedProp&&d.selectedProp.track);
+    var a=tk&&[tk.currentStay,tk.nextArrival].filter(function(s){return s&&s.arrival>=day&&(own||ymdMinusDays(s.arrival,CHECKOUT_MATCH_DAYS)<=day);})[0];
+    if(a) out.push({label:'Arriving',s:a});
+  }
+  return out;
+}
+function ymdShort(y){return y?new Date(y+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';}
+function draftReservationHtml(d){
+  if(!/^(checkin|checkout|b2b)/.test(d.formType)) return '<span class="no-photo">&mdash;</span>';
+  var l=draftReservations(d);
+  if(!l.length) return '<span style="font-size:12px;color:var(--dark-gray)">None found in Track</span>';
+  var src={owner:'Owner stay',pms:'Direct','track ecommerce':'TLUXP website',homeaway:'Vrbo'};
+  return l.map(function(r){
+    var s=r.s, bits=[], o=s.occupants||{}, g=0;
+    Object.keys(o).forEach(function(k){if(k!=='pets'&&typeof o[k]==='number')g+=o[k];});
+    if(s.nights)bits.push(s.nights+' night'+(s.nights===1?'':'s'));
+    if(g)bits.push(g+' guest'+(g===1?'':'s'));
+    if(o.pets)bits.push(o.pets+' pet'+(o.pets===1?'':'s'));
+    if(!s.airbnb&&s.channel)bits.push(src[String(s.channel).toLowerCase()]||s.channel);
+    if(s.reservationId)bits.push('#'+s.reservationId);
+    return '<div style="font-size:12px;line-height:1.45"><b>'+r.label+'</b> '+esc(s.arrival?ymdShort(s.arrival)+' – '+ymdShort(s.departure):ymdShort(s.departure))+(s.airbnb?' <span class="badge b-airbnb">Airbnb</span>':'')+(bits.length?'<div style="color:var(--dark-gray)">'+esc(bits.join(' · '))+'</div>':'')+'</div>';
+  }).join('');
+}
+function draftProgText(d){var p=draftProgress(d);return p.total?p.done+' of '+p.total+' answered ('+Math.round(p.done/p.total*100)+'%)':p.done+' answered';}
+function draftReviewBtn(d){return '<button type="button" class="view-in-openissues-btn" style="margin-left:0;white-space:nowrap" onclick="openDraftView(\''+esc(d._docId)+'\')">Review draft</button>';}
+// Drafts above the Check-Ins / Check-Outs Log, following the log's own filters.
+function renderLogDrafts(){
+  var box=document.getElementById('il-drafts'); if(!box) return;
+  if(!_draftsLoaded||_draftsError){box.innerHTML=_draftsError?'<div class="un-err">Couldn\'t read draft inspections. Press Refresh to try again.</div>':'';box.style.display=_draftsError?'':'none';return;}
+  var v=function(id){return document.getElementById(id).value||'';};
+  var type=v('il-type'),prop=v('il-prop').toLowerCase(),insp=v('il-insp'),mgr=v('il-mgr'),days=parseInt(v('il-days'))||0,src=v('il-src');
+  var all=openDrafts().filter(function(d){return CHECKIN_CHECKOUT_TYPES.indexOf(d.formType)!==-1;});
+  var list=all.filter(function(d){
+    if(type&&d.formType!==type) return false;
+    if(prop&&draftPropName(d).toLowerCase().indexOf(prop)===-1) return false;
+    if(insp&&draftInspector(d)!==insp) return false;
+    if(mgr&&!contactMatches(propManagerFor(draftPropName(d)),mgr)) return false;
+    if(days&&Date.now()-(Number(d.savedAt)||0)>days*86400000) return false;
+    if(src==='airbnb'&&!draftReservations(d).some(function(r){return r.label==='Departing'&&r.s.airbnb;})) return false;
+    return true;
+  });
+  box.style.display=all.length?'':'none';
+  if(!all.length){box.innerHTML='';return;}
+  var open=true; try{open=localStorage.getItem('mh_il_drafts_open')!=='0';}catch(e){}
+  var sc=box.querySelector('.dr-scroll'), top=sc?sc.scrollTop:0;
+  var h='<details'+(open?' open':'')+' ontoggle="try{localStorage.setItem(\'mh_il_drafts_open\',this.open?\'1\':\'0\')}catch(e){}"><summary><span class="badge b-draft">Draft</span> <b>'+list.length+'</b> check-in / check-out inspection'+(list.length!==1?'s':'')+' started, not submitted'+(list.length!==all.length?' <span style="color:var(--dark-gray);font-weight:400">('+all.length+' without filters)</span>':'')+'</summary>';
+  h+='<div class="un-note" style="margin:6px 0 8px">Updates by itself as staff save. Not counted in the totals above.</div>';
+  if(list.length){
+    h+='<div class="dr-scroll"><table><thead><tr><th>Property</th><th>Type</th><th>Inspector</th><th>Reservation</th><th>Last Saved</th><th>Progress</th><th></th></tr></thead><tbody>';
+    list.forEach(function(d){
+      h+='<tr><td style="font-weight:600">'+esc(draftPropName(d)||'(no home picked yet)')+'</td><td><span class="badge b-draft">'+esc(TYPE_LABELS[d.formType]||d.formType)+'</span></td><td>'+esc(draftInspector(d)||'—')+'</td><td>'+draftReservationHtml(d)+'</td><td style="white-space:nowrap">'+(d.savedAt?esc(fmtDateTime(new Date(Number(d.savedAt)).toISOString())):'—')+'</td><td>'+esc(draftProgText(d))+'</td><td>'+draftReviewBtn(d)+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  } else h+='<div class="empty" style="padding:12px">No drafts match these filters</div>';
+  box.innerHTML=h+'</details>';
+  sc=box.querySelector('.dr-scroll'); if(sc) sc.scrollTop=top;
+}
+// ── Review one draft (view only) ──
+var _dvId=null, _dvOpen={};
+// Every question in the draft with its answer, in checklist order. Same keys as the
+// app's collectAllAnswerableItems().
+function draftSections(d){
+  var items=d.items||{}, out=[], lbl=function(t){return typeof t==='string'?t:((t&&t.text)||'');};
+  (d._sections||[]).forEach(function(sec,si){
+    if(sec.dynamic==='bedroom'||sec.dynamic==='bathroom'){
+      var bed=sec.dynamic==='bedroom';
+      (d[sec.dynamic+'Instances']||[]).forEach(function(inst,x){
+        out.push({title:(bed?'Bedroom ':'Bathroom ')+(x+1)+(inst.name&&inst.name.trim()?' — '+inst.name.trim():''),rows:(sec.items||[]).map(function(t,ii){return {t:lbl(t),k:(bed?'bedI':'bathI')+x+'_'+ii};})});
+      });
+      return;
+    }
+    var rows=(sec.items||[]).map(function(t,ii){return {t:lbl(t),k:si+'_'+ii};});
+    ((d.extraItems||{})[si]||[]).forEach(function(e,x){rows.push({t:(e.name||'').trim()||'(unnamed item)',k:'extra_'+si+'_'+x});});
+    out.push({title:sec.title||'',rows:rows});
+  });
+  if((d.kitchenExtraItems||[]).length) out.push({title:'Kitchen — Additional Items',rows:d.kitchenExtraItems.map(function(e,x){return {t:(e.name||'').trim()||'(unnamed item)',k:'kitx'+x};})});
+  if(!out.length&&Object.keys(items).length) out.push({title:'Answers so far',rows:Object.keys(items).map(function(k){return {t:'Item '+k,k:k};})});
+  var ph=d.photos||{};
+  out.forEach(function(s){s.rows.forEach(function(r){
+    r.a=items[r.k]||{};
+    r.ph=(r.a.photos||[]).concat(ph[r.k]||[]).filter(function(u){return typeof u==='string'&&/^(https:|data:image\/)/.test(u);});
+  });});
+  return out;
+}
+function dvPhotos(l){return l.length?'<div class="iss-ph">'+l.map(function(u){return '<img src="'+esc(u)+'" loading="lazy" alt="Photo"'+(u.indexOf('https:')===0?' onclick="window.open(this.src,\'_blank\')"':'')+'>';}).join('')+'</div>':'';}
+function dvRow(r){
+  var a=r.a, st={ok:['OK','b-clear'],issue:['Issue','b-issue'],na:['N/A','b-never']}[a.status];
+  var has=function(v){return v!==undefined&&v!==null&&v!=='';}, x='';
+  if(has(a.current)||has(a.needed)) x+='<div>Current: <b>'+esc(has(a.current)?String(a.current):'—')+'</b> &middot; Needed: <b>'+esc(has(a.needed)?String(a.needed):'—')+'</b></div>';
+  if(has(a.qty)) x+='<div>Quantity: <b>'+esc(String(a.qty))+'</b></div>';
+  if(has(a.field)&&typeof a.field!=='object') x+='<div>'+esc(String(a.field))+'</div>';
+  if((a.notes||'').trim()) x+='<div>'+esc(a.notes).replace(/\n/g,'<br>')+'</div>';
+  if((a.comment||'').trim()) x+='<div>'+esc(a.comment).replace(/\n/g,'<br>')+'</div>';
+  return '<div class="dv-row"><div class="dv-q">'+esc(r.t)+(x?'<div class="dv-n">'+x+'</div>':'')+dvPhotos(r.ph)+'</div>'+(st?'<span class="badge '+st[1]+'">'+st[0]+'</span>':(x||r.ph.length?'':'<span class="dv-un">Not answered</span>'))+'</div>';
+}
+function openDraftView(docId){_dvId=docId;_dvOpen={};document.getElementById('draftBody').scrollTop=0;renderDraftView();document.getElementById('draftOverlay').classList.add('open');}
+function closeDraftView(){_dvId=null;document.getElementById('draftOverlay').classList.remove('open');}
+function refreshDraftView(){if(_dvId)renderDraftView();}
+function renderDraftView(){
+  var el=document.getElementById('draftBody'), d=_draftMap[_dvId];
+  var gone=!d||d.deleted===true||draftIsSubmitted(d);
+  if(gone){
+    var sub=anyInspById('insp_'+String(_dvId).split('_').pop());
+    el.innerHTML='<div class="dv-banner done">'+(sub?'This inspection has been submitted. It is now in the submitted list, and no longer a draft.':'This draft is no longer open. It was submitted, handed to someone else, or deleted.')+'</div>';
+    return;
+  }
+  document.getElementById('draftTitle').textContent=draftPropName(d)||'(no home picked yet)';
+  var S=draftSections(d), issues=[], top=el.scrollTop;
+  S.forEach(function(s){s.rows.forEach(function(r){if(r.a.status==='issue')issues.push({s:s.title,r:r});});});
+  var fact=function(l,v){return '<div><span>'+l+'</span>'+v+'</div>';};
+  var started=draftStartedMs(d), hh=d.handoffHistory||[];
+  var st={ready:'Ready','not-ready':'Not Ready',conditional:'Conditional'}[d.overallStatus];
+  var h='<div class="dv-banner"><b>DRAFT, not submitted.</b> View only. This updates by itself as '+esc(draftInspector(d)||'the inspector')+' saves.</div>';
+  h+='<div class="oi-x-facts">'+fact('Type',esc(TYPE_LABELS[d.formType]||d.formType))+fact('Inspector',esc(draftInspector(d)||'—')+(hh.length?' (started by '+esc(d.startedByName||hh[0].fromName||'')+')':''))+
+    fact('Inspection date',esc((d.info&&d.info.date)||'—'))+(started?fact('Started',esc(fmtDateTime(new Date(started).toISOString()))):'')+
+    fact('Last saved',d.savedAt?esc(fmtDateTime(new Date(Number(d.savedAt)).toISOString())):'—')+fact('Progress',esc(draftProgText(d)))+(st?fact('Status picked so far',st):'')+'</div>';
+  if(/^(checkin|checkout|b2b)/.test(d.formType)) h+='<div class="oi-x-lbl">Reservation</div>'+draftReservationHtml(d);
+  h+='<div class="oi-x-lbl">Issues flagged so far ('+issues.length+')</div>'+(issues.length?issues.map(function(i){return dvRow({t:i.s+' — '+i.r.t,a:i.r.a,ph:i.r.ph});}).join(''):'<div style="font-size:12.5px;color:var(--dark-gray)">None yet.</div>');
+  [['Manager notes',d.managerNotes],['Maintenance notes',d.maintenanceNotes],['Maintenance items for Operations',d.opsMaintenanceNotes],['Guest condition feedback',d.guestFeedback],['Additional notes',d.invNotes]].forEach(function(n){
+    if((n[1]||'').trim()) h+='<div class="oi-x-lbl">'+n[0]+'</div><div class="insp-notes-block">'+esc(n[1]).replace(/\n/g,'<br>')+'</div>';
+  });
+  h+=dvPhotos((d.maintenanceNotesPhotos||[]).filter(function(u){return typeof u==='string'&&/^(https:|data:image\/)/.test(u);}));
+  if(S.length){
+    h+='<div class="oi-x-lbl">Checklist</div>';
+    S.forEach(function(s,i){
+      var done=s.rows.filter(function(r){return r.a.status;}).length;
+      h+='<details class="dv-sec"'+(_dvOpen[i]?' open':'')+' ontoggle="_dvOpen['+i+']=this.open"><summary>'+esc(s.title)+' <span>'+done+' / '+s.rows.length+'</span></summary>'+s.rows.map(dvRow).join('')+'</details>';
+    });
+  } else h+='<div class="un-note" style="margin-top:12px">Nothing has been answered yet.</div>';
+  el.innerHTML=h; el.scrollTop=top;
+}
+// Unresolved seasonal issues reported before the season on screen. They stay on the
+// books when a new season starts, so the Seasonal Dashboard always points at them.
+function earlierSeasonIssues(S){
+  var mgr=(document.getElementById('sd-mgr')||{}).value||'', house=(document.getElementById('sd-house')||{}).value||'';
+  return _propIssues.filter(function(x){
+    return SEASONAL_TYPES.indexOf(x.formType)!==-1&&!issueIsClosed(x)&&!isSupplyIssueItem(x)&&Date.parse(x.reportedAt||'')<S.start.getTime()&&
+      (!house||x.property===house)&&(!mgr||contactMatches(propManagerFor(x.property),mgr));
+  });
+}
+function showOpenSeasonal(){
+  setSel('si-season','');setSel('si-days','0');setSel('si-open','open');
+  document.getElementById('si-prop').value=(document.getElementById('sd-house')||{}).value||'';
+  setSel('si-mgr',(document.getElementById('sd-mgr')||{}).value||'');
+  switchTab('seasonal');renderSeasonal();
 }
 
 function draftPropName(d){return (d.info&&d.info.property)||(d.selectedProp&&d.selectedProp.name)||'';}
@@ -5521,7 +5821,7 @@ function renderUnfinished(){
       wrap.innerHTML='<div class="empty">'+(all.length?'No unfinished inspections match these filters':'No unfinished inspections — everything started has been submitted 🎉')+'</div>';
       return;
     }
-    var html='<table><thead><tr><th>Home</th><th>Type</th><th>Inspector</th><th>Operations Contact</th>'+unSortTh('started','Started',sortF)+unSortTh('saved','Last Saved',sortF)+'<th>Idle</th><th>Status</th><th>Progress</th></tr></thead><tbody>';
+    var html='<table><thead><tr><th>Home</th><th>Type</th><th>Inspector</th><th>Reservation</th><th>Operations Contact</th>'+unSortTh('started','Started',sortF)+unSortTh('saved','Last Saved',sortF)+'<th>Idle</th><th>Status</th><th>Progress</th></tr></thead><tbody>';
     rows.forEach(function(r){
       var p=r.prog, progHtml;
       if(p.total){
@@ -5531,10 +5831,11 @@ function renderUnfinished(){
         progHtml=p.done+' answered';
       }
       html+='<tr class="'+(r.stale?'un-stale':'')+'">';
-      html+='<td data-label="Home" style="font-weight:600">'+esc(r.prop||'(no home picked yet)')+'</td>';
+      html+='<td data-label="Home" style="font-weight:600">'+esc(r.prop||'(no home picked yet)')+'<div style="margin-top:5px">'+draftReviewBtn(r.d)+'</div></td>';
       html+='<td data-label="Type"><span class="badge b-ok">'+esc(TYPE_LABELS[r.d.formType]||r.d.formType)+'</span></td>';
       var _hh=r.d.handoffHistory||[];
       html+='<td data-label="Inspector">'+esc(draftInspector(r.d)||'—')+(_hh.length?'<div style="font-size:11px;color:#666">started by '+esc(r.d.startedByName||_hh[0].fromName||'')+'</div>':'')+'</td>';
+      html+='<td data-label="Reservation" style="min-width:170px">'+draftReservationHtml(r.d)+'</td>';
       html+='<td data-label="Operations Contact">'+esc(r.mgr||'—')+'</td>';
       html+='<td data-label="Started" style="white-space:nowrap">'+(r.started?esc(fmtDateTime(new Date(r.started).toISOString())):'—')+'</td>';
       html+='<td data-label="Last Saved" style="white-space:nowrap">'+(r.saved?esc(fmtDateTime(new Date(r.saved).toISOString())):'—')+'</td>';
@@ -5564,7 +5865,7 @@ function renderSeasonMissing(){
   if(src===null&&!_seasonInspError){body.innerHTML='<div class="loading">Loading…</div>';return;}
   if(_seasonInspError){
     src=_insp.filter(function(i){return i.formType===season.type;});
-    note='<div class="un-note">Couldn’t load every '+esc(t)+' record, so this uses the latest 500 inspections only.</div>';
+    note='<div class="un-note">Couldn’t load every '+esc(t)+' record, so this uses the inspections loaded so far, which may be incomplete.</div>';
   }
   var startMs=season.start.getTime();
   var done={};
@@ -5833,13 +6134,15 @@ function renderSeasonOverview(){
       '<div class="sv-bar" role="img" aria-label="'+esc(label)+': '+b.done+' of '+T+' homes complete, '+b.prog+' in progress"><span class="done" style="width:'+bp+'%"></span><span class="prog" style="width:'+ip+'%"></span></div></div>';
   };
   var allBar={done:M.counts.Complete,prog:M.counts['In Progress']};
-  var note=_seasonalAllError?'<div class="un-note">Couldn’t load every seasonal record, so these counts use the latest 500 inspections only.</div>':'';
+  var earlier=earlierSeasonIssues(S).length;
+  var note=_seasonalAllError?'<div class="un-note">Couldn’t load every seasonal record, so these counts use the inspections loaded so far, which may be incomplete.</div>':'';
   document.getElementById('sv-progress').innerHTML='<div class="sv-panel-head"><div><h2 class="sv-h">Inspection Progress · '+esc(S.label)+'</h2><div class="sv-sub2">'+M.counts.Complete+' of '+T+' homes complete (all 3 submitted) · '+esc(seasonSpanText(S))+'</div></div><div class="sv-pct">'+pct+'%</div></div>'+note+
     bar('All 3 requirements',allBar,true)+bar(typeName+' walkthrough',M.walk)+bar('Kitchen inventory',M.kitchen)+bar('Linen inventory',M.linen)+
     '<div class="sv-legend"><span><i class="done"></i>Submitted in '+esc(S.label)+'</span><span><i class="prog"></i>Started — draft saved, not counted as complete</span><span><i></i>Not started</span></div>'+
     '<div class="sv-iss-head" id="sv-iss-head">Issue resolution · '+esc(S.label)+(_seasonIssueError?' <span class="un-note" style="display:inline">(couldn’t load every issue status — some may show as open)</span>':'')+'</div>'+
     issBar(typeName+' walkthrough issues',walkIss)+issBar('Kitchen + linen inventory issues',invIss)+
-    '<div class="sv-legend"><span><i class="done"></i>Closed (resolved or dismissed)</span><span><i class="prog"></i>In progress</span><span><i></i>Open</span></div>';
+    '<div class="sv-legend"><span><i class="done"></i>Closed (resolved or dismissed)</span><span><i class="prog"></i>In progress</span><span><i></i>Open</span></div>'+
+    (earlier?'<button type="button" class="sv-earlier" onclick="showOpenSeasonal()"><b>'+earlier+' unresolved issue'+(earlier!==1?'s':'')+' from earlier seasons</b> still need'+(earlier===1?'s':'')+' attention. Show every report with open issues &rarr;</button>':'');
   // Recent Activity — individual inspections and drafts of this period, newest first
   var rows=[];
   M.recs.forEach(function(i){ rows.push({home:i.property,type:i.formType,status:'Completed',ms:Date.parse(i.submittedAt),by:i.inspector||''}); });
@@ -7752,7 +8055,7 @@ function submitComplaint(sendEmail){
 }
 
 function loadComplaints(){
-  return db.collection('complaints').orderBy('submittedAt','desc').limit(200).get().then(function(snap){
+  return db.collection('complaints').orderBy('submittedAt','desc').get().then(function(snap){
     _complaints=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
     renderComplaints();
     renderMyHouses();
